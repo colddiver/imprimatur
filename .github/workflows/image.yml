@@ -1,0 +1,35 @@
+name: Image
+
+# A version tag is a release (0.4.0 or v0.4.0). This builds the public image from exactly the files
+# of that release and publishes it to the GitHub Container Registry as
+# ghcr.io/<owner>/imprimatur:<version>. Nothing is pushed until bin/ci.sh has passed: checks and
+# tests on SQLite and MariaDB, then the app image built and smoke-tested. No moving tag: a
+# deployment names the version it runs.
+on:
+  push:
+    tags: ['v*', '[0-9]*']
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version and image name
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::tag $GITHUB_REF_NAME is not a version"; exit 1; }
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - name: Checks, tests and smoke test
+        run: sh bin/ci.sh "$IMAGE:$VERSION" "$VERSION"
+
+      - name: Push
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAGE:$VERSION"

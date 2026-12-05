@@ -5,9 +5,10 @@
 #   1. Create a dataset for the app, for example <pool>/apps/imprimatur, owned by the apps user
 #      (568:568). It holds everything: database, media, page cache, pre-upgrade backups and
 #      generated secrets. Snapshots of the dataset are the backup of the whole site.
-#   2. An image: build it from this repository's Dockerfile and push it to a registry TrueNAS can
-#      pull from (Apps → Configuration → Image Registries for a private one), or use one your CI
-#      publishes on a release tag.
+#   2. The image: every release is published as ghcr.io/colddiver/imprimatur:<version>, public, so
+#      TrueNAS needs no registry credentials. To run your own build instead, push it to a registry
+#      TrueNAS can pull from (Apps → Configuration → Image Registries for a private one) and put
+#      its name on the image line.
 #   3. Replace every <PLACEHOLDER> below, paste the file, and install.
 #   4. The log shows "Imprimatur <version> ready: public on 8080, admin on 8081." and, while no
 #      account exists, a one-time link (valid for an hour) to create the first admin, with TOTP.
@@ -24,7 +25,7 @@
 services:
   imprimatur:
     # Pinned to a version, never a moving tag: a rollback is an edit to this one line.
-    image: <REGISTRY>/imprimatur:<VERSION>
+    image: ghcr.io/colddiver/imprimatur:<VERSION>
     container_name: imprimatur
     restart: unless-stopped
     networks:

@@ -72,8 +72,10 @@ How to work on the code, and the rules it follows: [CONTRIBUTING.md](CONTRIBUTIN
 
 One Docker image runs everything: Nginx and PHP-FPM behind two ports, the public site on 8080
 (read-only, served from a page cache) and the admin and agent API on 8081. All state lives in one
-directory mounted at `/data`. Build the image from the `Dockerfile`, push it to your registry, and
-pin its version in one of these files, whose comments have the install and upgrade steps:
+directory mounted at `/data`. Every release is published as a public image,
+`ghcr.io/colddiver/imprimatur:<version>`, built on GitHub from that release's files after the full
+CI passes (`.github/workflows/image.yml`). Use it, or build your own from the `Dockerfile`, and pin
+its version in one of these files, whose comments have the install and upgrade steps:
 
 - [`compose.prod.yaml`](compose.prod.yaml): Docker Compose on any host, with values from `.env`
   (copy [`.env.example`](.env.example)).
