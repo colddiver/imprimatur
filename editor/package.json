@@ -1,0 +1,20 @@
+{
+  "name": "imprimatur-editor",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "description": "The admin's WYSIWYG Markdown editor (Milkdown), and the contact form's spam check widget (ALTCHA). Built into webroot/js/admin/editor/ and webroot/js/site/ by the image's assets stage.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@milkdown/kit": "7.23.1",
+    "altcha": "3.7.0",
+    "remark-directive": "4.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "jsdom": "31.0.1"
+  }
+}

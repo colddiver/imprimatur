@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<ruleset name="Imprimatur">
+    <rule ref="CakePHP">
+        <!--
+            Every function has native parameter and return types and PHPStan checks them at
+            level 8, so a docblock is required only where it adds something (array shapes,
+            behavior, exceptions), not as boilerplate on every method.
+        -->
+        <exclude name="CakePHP.Commenting.FunctionComment.Missing"/>
+    </rule>
+    <rule ref="Generic.Files.LineLength">
+        <properties>
+            <property name="lineLimit" value="140"/>
+            <property name="absoluteLineLimit" value="0"/>
+        </properties>
+    </rule>
+    <rule ref="SlevomatCodingStandard.TypeHints.ReturnTypeHint.MissingNativeTypeHint">
+        <exclude-pattern>*/src/Controller/*</exclude-pattern>
+    </rule>
+
+    <file>src/</file>
+    <file>tests/</file>
+    <exclude-pattern>*/webroot/*</exclude-pattern>
+</ruleset>

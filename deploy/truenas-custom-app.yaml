@@ -1,0 +1,107 @@
+# Imprimatur as a TrueNAS SCALE custom app (Apps → Discover Apps → Custom App → Install via YAML).
+# For any other Docker host, use compose.prod.yaml at the repository root.
+#
+# New install:
+#   1. Create a dataset for the app, for example <pool>/apps/imprimatur, owned by the apps user
+#      (568:568). It holds everything: database, media, page cache, pre-upgrade backups and
+#      generated secrets. Snapshots of the dataset are the backup of the whole site.
+#   2. An image: build it from this repository's Dockerfile and push it to a registry TrueNAS can
+#      pull from (Apps → Configuration → Image Registries for a private one), or use one your CI
+#      publishes on a release tag.
+#   3. Replace every <PLACEHOLDER> below, paste the file, and install.
+#   4. The log shows "Imprimatur <version> ready: public on 8080, admin on 8081." and, while no
+#      account exists, a one-time link (valid for an hour) to create the first admin, with TOTP.
+#      Open it from a network in ADMIN_ALLOWED_NETWORKS. A new link is printed at every start
+#      until an account exists; `bin/cake setup_link` in the container's shell prints one too.
+#
+# Live site: Apps → imprimatur → Edit, change only what needs to change, Save. TrueNAS recreates
+# the container; the data in /data stays.
+#   - Upgrade or roll back: change the version on the image line. Every start backs up the
+#     database to /data/backups before migrating; a failed migration stops the container. A
+#     nightly copy is also written there (NIGHTLY_BACKUP_AT, in the container's time zone TZ).
+#   - Never remove the networks section at the end: without it the gateway can move (see there).
+
+services:
+  imprimatur:
+    # Pinned to a version, never a moving tag: a rollback is an edit to this one line.
+    image: <REGISTRY>/imprimatur:<VERSION>
+    container_name: imprimatur
+    restart: unless-stopped
+    networks:
+      - default
+    user: "568:568"
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+    ports:
+      # Public site, read-only. Reverse proxy: <SITE HOST> → <TRUENAS IP>:30050.
+      - "30050:8080"
+      # Admin and agent API. Reverse proxy: <ADMIN HOST> → <TRUENAS IP>:30051, restricted to
+      # your LAN or VPN (an access list in the proxy) on top of ADMIN_ALLOWED_NETWORKS.
+      - "30051:8081"
+    volumes:
+      - /mnt/<pool>/apps/imprimatur:/data
+    environment:
+      SITE_URL: https://<SITE HOST>
+      ADMIN_URL: https://<ADMIN HOST>
+      # The address that connections from other containers (the reverse proxy, a local agent)
+      # arrive from: the gateway of this app's Docker network, pinned at the end of this file.
+      # The first field of a request line in the access log shows it. X-Forwarded-For is
+      # believed only from it. Never a whole range: any container could then fake its address.
+      TRUSTED_PROXIES: <GATEWAY>
+      # Who may use the admin port: your LAN, your VPN, and containers on this host (the same
+      # gateway; the proxy's own requests are judged by the forwarded address). Both variables
+      # must always name the network's gateway: if it changes, change both.
+      ADMIN_ALLOWED_NETWORKS: <LAN CIDR>, <VPN CIDR>, <GATEWAY>
+      # The time zone for the nightly backup time, for example America/Toronto. Default UTC.
+      TZ: <TIME ZONE>
+      # Optional: password reset by email.
+      # SMTP_URL: smtp://<user>:<password>@<smtp host>:587?tls=true
+      # MAIL_FROM: imprimatur@<SITE HOST>
+      # Optional: Telegram messages when a changeset is ready for review or published. The bot
+      # comes from @BotFather; the chat id is yours (or a group's) after you message the bot.
+      # TELEGRAM_BOT_TOKEN: <bot token>
+      # TELEGRAM_CHAT_ID: <chat id>
+      # Optional: payments (donations, tips…) through Stripe (Admin → Payments). A restricted key
+      # (Products and Prices: read, Checkout Sessions: write) is enough; sk_test_… to try it
+      # first. The webhook secret is that of the endpoint https://<SITE HOST>/_stripe/webhook.
+      # STRIPE_SECRET_KEY: <rk_live_… or sk_live_…>
+      # STRIPE_WEBHOOK_SECRET: <whsec_…>
+      # Optional: the nightly database copy (default 03:30) and how many to keep (default 14).
+      # NIGHTLY_BACKUP_AT: "03:30"
+      # NIGHTLY_BACKUPS_TO_KEEP: "14"
+      # Optional. Generated into /data/secrets on first start when not set.
+      # SECURITY_SALT: <64 random hex characters>
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+# The app's Docker network, with a fixed subnet so its gateway never moves.
+#
+# Why: TRUSTED_PROXIES and ADMIN_ALLOWED_NETWORKS trust one address, this network's gateway.
+# Left to Docker, TrueNAS hands out 172.16.N.0/24 in order, taking the lowest free slot each time
+# a network is created, so an update that recreates the network can land on another slot (one
+# freed by a stopped app, say). The gateway then changes and the admin and agent API answer 403
+# until both variables are corrected by hand.
+#
+# Pick a /24 that no other network on the host uses and that is far from Docker's own sequence,
+# for example 172.31.200.0/24 with gateway 172.31.200.1, and put that gateway in both variables
+# above. IPv6 is left as Docker sets it.
+#
+# If it ever has to change (another network needs the subnet, for example), without locking
+# yourself out:
+#   1. In one save, change the subnet and gateway here, and add the new gateway next to the old
+#      one in both TRUSTED_PROXIES and ADMIN_ALLOWED_NETWORKS (both accept comma-separated
+#      lists).
+#   2. Check the gateway: the first field of a request line in the app's log, or Apps →
+#      imprimatur → the network in its details. Check that the admin opens.
+#   3. In a second save, remove the old gateway from both variables.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: <SUBNET>
+          gateway: <GATEWAY>

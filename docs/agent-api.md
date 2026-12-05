@@ -1,0 +1,120 @@
+# Agent API
+
+How AI agents (a content agent, a triage bot…) work on the site. They create changesets and fill them; a person reviews and publishes in the admin. **There is no publish endpoint.**
+
+- Base URL: `ADMIN_URL/api` (for example `https://admin.example.com/api`), admin port only, so only from the networks in `ADMIN_ALLOWED_NETWORKS`.
+- Auth: `Authorization: Bearer imp_…`, one token per bot, created in Admin → Bots (shown once). Revoking it there takes effect on the next call.
+- JSON in and out (`Content-Type: application/json`), except media uploads (multipart).
+- A bot sees and changes only the changesets it created. Every write is in the audit log.
+- 600 requests per bot per ten minutes.
+
+## Calls
+
+| Call | Body | Returns |
+|---|---|---|
+| `GET /site` | | Live pages (id, parent, path, title, slug, layout), menus, media, the theme's layouts and menus, the components, the prices payment buttons may use (`prices`, `payments_ready`) and the content rules |
+| `GET /nodes/{id}` | | One live page with its Markdown |
+| `GET /changesets` | | This bot's changesets |
+| `POST /changesets` | `title`, `description` | `id`, `preview_url`, `review_url` |
+| `GET /changesets/{id}` | | Items, checks (errors block publishing), links |
+| `GET /changesets/{id}/nodes/{node}` | | A page as it is in the changeset |
+| `PUT /changesets/{id}/nodes/{node}` | any of `title`, `slug`, `body`, `excerpt`, `meta_description`, `layout`, `tags` | `node_id`, `revision_id`, `path`, `preview_url` |
+| `POST /changesets/{id}/nodes` | the same plus `parent_id`, `position` | as above, for a new page |
+| `POST /changesets/{id}/moves` | `node_id`, `parent_id` (null for top level), `position` | |
+| `POST /changesets/{id}/deletes` | `node_id` | |
+| `PUT /changesets/{id}/menus/{name}` | `entries`: `[{label, node_id or url, children}]` | |
+| `POST /changesets/{id}/media` | multipart: `file` (JPEG, PNG, WebP, AVIF, GIF, SVG, PDF or MP4), `name`, `alt`, `caption`, `focal_x`, `focal_y` | `asset_id`, `version_id`, `name`; an existing name adds a new version. SVG is sanitized (no scripts or outside links). |
+| `PATCH /changesets/{id}/media/{name}` | `alt`, `caption`, `focal_x`, `focal_y` | `version_id` |
+| `GET /changesets/{id}/media/{name}/file` | | The file as the changeset uses it, so an agent can look at an image (to write its alt text, for example) |
+| `POST /changesets/{id}/redirects` | `from_path`, `node_id` or `url` | |
+| `DELETE /changesets/{id}/items/{item}` | | drops one change |
+| `POST /changesets/{id}/submit` | | `state: in_review`, error and warning counts, links. Tells the reviewers on Telegram. |
+| `POST /imports/wordpress` | multipart: `file` (WXR or JSON), `media_base` | A new changeset owned by the bot with the imported site: `changeset_id`, `pages`, `media`, `notes`, links |
+
+Errors an agent can fix come back as **422** with `error` and either `fields` (validation) or `checks`. Unknown URLs are a JSON 404.
+
+## Content rules
+
+`GET /site` returns them; in short:
+
+- Markdown (CommonMark + GFM). Raw HTML is escaped, not rendered.
+- Link pages by id: `[Pricing](page:12)`. Never by path; paths change.
+- Images come from the media library: `![alt](media:app-home-screen)`. Every image needs alt text (in the Markdown or on the media).
+- Components: `:::name[label]{attr="value"}` … `:::`, or one line `::name[label]{…}`. An outer component nesting others uses more colons (`::::cards` around `:::card`). `GET /site` lists each component's attributes.
+- No classes, ids or styles. The theme decides the look.
+- A contact form: `::contact-form[Send]{privacy="page:ID" subject=privacy}` (the label is the button's text; `privacy` is the privacy policy page and is required; `subject` is `general` or `privacy`, the one selected at first). At most one per page. It needs no other setup: messages go to Admin → Messages, the recipient's address is set by a person in Settings and never appears on the page. Don't write an email address next to it.
+- An app icon goes in the hero, `:::hero{icon="media:bikemeter-icon"}`: the theme shows it small (96 px), with rounded corners, above the title, with the media's alt text. Never put an app icon in the text as a plain image (it shows full size).
+- A button for something not available yet: `::button[Download on the App Store]{disabled}`. It shows greyed out with a "Coming soon" badge, is not a link and needs no `href`. When the app is out, remove `disabled` and add `href="https://apps.apple.com/…"`. (An `href` written next to `disabled` is kept but not linked.)
+- A payment button: `::payment[Leave a tip]{price="bikemeter-tip" for="tip"}`. The label is the button's text; `price` is a key from `prices` in `GET /site`; `for` says what the payment is for, in a word or two (`donation`, `tip`, `support`): the thank-you reads "Thank you for your tip!", and `donation` makes Stripe's button say "Donate". The theme shows the amount next to the button (from Stripe), so don't write it in the text. Prices are added by an Admin in Admin → Payments; an agent can't add or change one, and never writes a payment link or an amount of its own. When `payments_ready` is false (payments turned off in Settings, or Stripe not set up) or the key you need isn't there, leave the button out and say so in the changeset description.
+- App pages follow the [standard product page](#standard-product-page) below.
+- Anything unverified: `[TO CONFIRM: what]`. It blocks publishing until a person resolves it.
+- A top-level page with the slug `home` is the home page.
+
+## Standard product page
+
+Every app page has the same structure, so the site reads the same from one app to the next. Use the `landing` layout and keep the sections in this order:
+
+```markdown
+:::hero{icon="media:bikemeter-icon" image="media:bikemeter-ride"}
+# BikeMeter
+Your rides, measured on your iPhone, kept on your iPhone.
+::button[Download on the App Store]{disabled}
+:::
+
+## Features
+
+::::cards{columns=3}
+:::card[Live speed and distance]
+One or two sentences.
+:::
+:::card[Ride history]
+One or two sentences.
+:::
+:::card[No account]
+One or two sentences.
+:::
+::::
+
+## Screenshots
+
+:::gallery{columns=3}
+![The ride screen: speed, distance and time](media:bikemeter-ride)
+![The history of past rides](media:bikemeter-history)
+:::
+
+## Requirements
+
+- iPhone with iOS 18 or later
+- Apple Watch (optional)
+
+## Privacy
+
+BikeMeter collects no data: everything stays on your device. See the [privacy policy](page:12).
+```
+
+1. **Hero**: the app icon (`icon`, the icon file from the media library), the app's name as the only `#` heading, one sentence of tagline, and the App Store button, `disabled` until the app is out. `image` (one screenshot beside the text) is optional; don't use `layout=cover` or `variant` on app pages.
+2. **Features**: cards, three to six, each a short name and one or two sentences. No images in them.
+3. **Screenshots**: one gallery, every image with alt text that says what the screen shows.
+4. **Requirements**: a short list (device, OS version, accounts or hardware needed).
+5. **Privacy**: one or two sentences on what the app collects, and a link to its privacy policy page.
+
+Nothing comes after Privacy: the user manual and guides are **child pages** of the app page, and the theme lists them as cards at the end. Give each one an excerpt (it's the card's text), and don't also link them by hand. Leave out a section only when there's nothing to put in it yet (no screenshots, for example), never reorder them, and don't add another big image or a second button.
+
+## Migrating from WordPress
+
+1. Export from WordPress (Tools → Export → All content) and send the file to `POST /imports/wordpress`, or a person uses Admin → Import.
+2. The changeset holds every published page (tree and addresses kept), the images, the main menu and any redirects. Nothing is live.
+3. Fix what the checks report: download each image without alt text (`…/media/{name}/file`), describe it, `PATCH` its alt text; resolve each `[TO CONFIRM]` (embeds, forms, images that couldn't be downloaded); add meta descriptions where missing.
+4. Submit for review. A person previews the whole site and publishes it, then points the site's address at Imprimatur in the reverse proxy.
+
+## Typical session
+
+1. `GET /site` to see the tree, media and components.
+2. `POST /changesets` with a title that says what changes.
+3. Upload or replace media, then create or edit pages (`GET /changesets/{id}/nodes/{node}` shows the current draft).
+4. `GET /changesets/{id}` until the checks have no errors.
+5. `POST /changesets/{id}/submit`, and report the `review_url` and `preview_url` to the person.
+
+An agent that writes pages works best from a bundle kept in its own repository (the page's
+Markdown, its metadata and its images), sent as one changeset, so the next refresh starts from the
+same source.

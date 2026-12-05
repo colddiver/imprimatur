@@ -1,0 +1,52 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Site;
+
+/**
+ * A page or post as it appears in one state of the site (published, or a changeset's preview).
+ * Immutable value object; SiteState builds new ones when a changeset overrides fields.
+ */
+final class SiteNode
+{
+    /**
+     * @param list<string> $tags
+     */
+    public function __construct(
+        public readonly int $id,
+        public readonly string $type,
+        public readonly ?int $parentId,
+        public readonly int $position,
+        public readonly ?int $revisionId,
+        public readonly string $title,
+        public readonly string $slug,
+        public readonly string $body,
+        public readonly ?string $excerpt,
+        public readonly ?string $metaDescription,
+        public readonly string $layout,
+        public readonly ?int $ogMediaAssetId,
+        public readonly ?string $postDate,
+        public readonly array $tags,
+        public readonly bool $deleted,
+    ) {
+    }
+
+    /**
+     * Whether this node has content in this state and isn't deleted. Ancestors aren't checked
+     * here; SiteState::isVisible() does that.
+     */
+    public function hasContent(): bool
+    {
+        return $this->revisionId !== null && !$this->deleted;
+    }
+
+    /**
+     * @param array<string, mixed> $changes Constructor argument name => new value.
+     */
+    public function with(array $changes): self
+    {
+        $args = get_object_vars($this);
+
+        return new self(...array_merge($args, $changes));
+    }
+}

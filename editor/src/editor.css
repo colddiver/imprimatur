@@ -1,0 +1,41 @@
+/* The WYSIWYG editor in the admin (plain Bootstrap around it). */
+.ed-content {
+    min-height: 28rem;
+    padding: 1rem 1.25rem;
+    overflow-wrap: anywhere;
+}
+.ed-content .ProseMirror { outline: none; min-height: 26rem; white-space: pre-wrap; }
+.ed-content .ProseMirror > :first-child { margin-top: 0; }
+.ed-content img.ed-image { max-width: 100%; max-height: 22rem; border-radius: .25rem; display: block; margin: .5rem 0; }
+.ed-content img.ed-image-missing { min-width: 8rem; min-height: 4rem; background: var(--bs-danger-bg-subtle); outline: 2px dashed var(--bs-danger); }
+.ed-content table { border-collapse: collapse; margin: .75rem 0; }
+.ed-content th, .ed-content td { border: 1px solid var(--bs-border-color); padding: .25rem .5rem; }
+.ed-content blockquote { border-left: 3px solid var(--bs-border-color); padding-left: .75rem; color: var(--bs-secondary-color); }
+.ed-content pre { background: var(--bs-tertiary-bg); padding: .5rem .75rem; border-radius: .25rem; }
+.ed-content .ProseMirror-selectednode { outline: 2px solid var(--bs-primary); }
+
+.ed-component {
+    border: 1px dashed var(--bs-primary-border-subtle);
+    border-radius: .5rem;
+    padding: .25rem .75rem .5rem;
+    margin: .75rem 0;
+    background: color-mix(in srgb, var(--bs-primary-bg-subtle) 35%, transparent);
+}
+.ed-component .ed-component { background: var(--bs-body-bg); }
+.ed-component-leaf { padding-bottom: .25rem; }
+.ed-component-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    align-items: baseline;
+    font-size: .8rem;
+    color: var(--bs-secondary-color);
+    user-select: none;
+}
+.ed-component-title { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.ed-component-edit { margin-left: auto; }
+.ed-component-body > :last-child { margin-bottom: 0; }
+
+.ed-dialog { width: min(32rem, calc(100vw - 2rem)); color: var(--bs-body-color); background: var(--bs-body-bg); }
+.ed-dialog::backdrop { background: rgb(0 0 0 / .35); }
+.ed-toolbar .btn { min-width: 2.25rem; }

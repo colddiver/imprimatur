@@ -1,0 +1,184 @@
+{
+    "hero": {
+        "leaf": false,
+        "label": "none",
+        "attributes": {
+            "image": {
+                "type": "media"
+            },
+            "icon": {
+                "type": "media"
+            },
+            "variant": {
+                "type": "enum",
+                "values": [
+                    "default",
+                    "dark",
+                    "light"
+                ]
+            },
+            "layout": {
+                "type": "enum",
+                "values": [
+                    "split",
+                    "cover"
+                ]
+            }
+        }
+    },
+    "gallery": {
+        "leaf": false,
+        "label": "none",
+        "images": true,
+        "attributes": {
+            "columns": {
+                "type": "enum",
+                "values": [
+                    "2",
+                    "3",
+                    "4"
+                ]
+            }
+        }
+    },
+    "cards": {
+        "leaf": false,
+        "label": "none",
+        "children": "card",
+        "attributes": {
+            "columns": {
+                "type": "enum",
+                "values": [
+                    "2",
+                    "3",
+                    "4"
+                ]
+            }
+        }
+    },
+    "card": {
+        "leaf": false,
+        "label": "optional",
+        "parent": "cards",
+        "attributes": {
+            "image": {
+                "type": "media"
+            },
+            "href": {
+                "type": "link"
+            },
+            "image-style": {
+                "type": "enum",
+                "values": [
+                    "cover",
+                    "icon"
+                ]
+            }
+        }
+    },
+    "callout": {
+        "leaf": false,
+        "label": "optional",
+        "attributes": {
+            "variant": {
+                "type": "enum",
+                "values": [
+                    "info",
+                    "tip",
+                    "warning",
+                    "danger"
+                ]
+            }
+        }
+    },
+    "button": {
+        "leaf": true,
+        "label": "required",
+        "attributes": {
+            "href": {
+                "type": "link",
+                "required": true,
+                "requiredUnless": "disabled"
+            },
+            "variant": {
+                "type": "enum",
+                "values": [
+                    "primary",
+                    "secondary",
+                    "outline"
+                ]
+            },
+            "disabled": {
+                "type": "flag"
+            }
+        }
+    },
+    "tabs": {
+        "leaf": false,
+        "label": "none",
+        "children": "tab",
+        "attributes": []
+    },
+    "tab": {
+        "leaf": false,
+        "label": "required",
+        "parent": "tabs",
+        "attributes": []
+    },
+    "accordion": {
+        "leaf": false,
+        "label": "none",
+        "children": "item",
+        "attributes": []
+    },
+    "item": {
+        "leaf": false,
+        "label": "required",
+        "parent": "accordion",
+        "attributes": []
+    },
+    "video": {
+        "leaf": true,
+        "label": "optional",
+        "attributes": {
+            "src": {
+                "type": "media",
+                "required": true
+            },
+            "poster": {
+                "type": "media"
+            }
+        }
+    },
+    "contact-form": {
+        "leaf": true,
+        "label": "optional",
+        "once": true,
+        "attributes": {
+            "privacy": {
+                "type": "link",
+                "required": true
+            },
+            "subject": {
+                "type": "enum",
+                "values": [
+                    "general",
+                    "privacy"
+                ]
+            }
+        }
+    },
+    "payment": {
+        "leaf": true,
+        "label": "optional",
+        "attributes": {
+            "price": {
+                "type": "price",
+                "required": true
+            },
+            "for": {
+                "type": "text"
+            }
+        }
+    }
+}

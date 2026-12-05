@@ -1,0 +1,21 @@
+{
+    "title": "Bootstrap",
+    "version": "1.4.0",
+    "description": "Responsive theme on Bootstrap 5.3.9 in Colddiver's deep-ocean colors, with Libre Franklin. Light and dark mode follow the system.",
+    "layouts": [
+        "default",
+        "landing",
+        "wide"
+    ],
+    "menus": [
+        "main",
+        "footer"
+    ],
+    "bootstrap": "5.3.9",
+    "image_widths": [
+        480,
+        960,
+        1600,
+        2400
+    ]
+}

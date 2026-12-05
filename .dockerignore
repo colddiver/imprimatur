@@ -1,0 +1,22 @@
+# Only what the image needs. Local state and tooling stay out.
+.git
+.gitea
+.github
+.idea
+.vscode
+.phpunit.cache
+data
+tmp
+logs
+vendor
+**/node_modules
+webroot/js/admin/editor
+config/app_local.php
+docs
+*.md
+!README.md
+!editor/test/fixtures/*.md
+compose*.yaml
+.env
+.env.*
+deploy

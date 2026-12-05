@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<rss version="2.0"
+    xmlns:excerpt="http://wordpress.org/export/1.2/excerpt/"
+    xmlns:content="http://purl.org/rss/1.0/modules/content/"
+    xmlns:wp="http://wordpress.org/export/1.2/">
+<channel>
+    <title>Colddiver's Designs</title>
+    <link>https://www.example.test</link>
+    <wp:base_blog_url>https://www.example.test</wp:base_blog_url>
+
+    <item>
+        <title>Welcome to the site</title>
+        <link>https://www.example.test/</link>
+        <content:encoded><![CDATA[<!-- wp:paragraph --><p class="wp-block-paragraph">Hello &amp; welcome. See <a href="https://www.example.test/apps/bikemeter/">BikeMeter</a> and <a href="https://elsewhere.test/x">an outside page</a>.</p><!-- /wp:paragraph -->
+<div class="wp-block-buttons"><div class="wp-block-button"><a class="wp-block-button__link" href="/about/">About us</a></div></div>]]></content:encoded>
+        <excerpt:encoded><![CDATA[]]></excerpt:encoded>
+        <wp:post_id>2</wp:post_id>
+        <wp:post_name>sample-page</wp:post_name>
+        <wp:status>publish</wp:status>
+        <wp:post_parent>0</wp:post_parent>
+        <wp:menu_order>0</wp:menu_order>
+        <wp:post_type>page</wp:post_type>
+    </item>
+    <item>
+        <title>Apps</title>
+        <link>https://www.example.test/apps/</link>
+        <content:encoded><![CDATA[<p>All our apps.</p>]]></content:encoded>
+        <excerpt:encoded><![CDATA[Every app we make.]]></excerpt:encoded>
+        <wp:post_id>10</wp:post_id>
+        <wp:post_name>apps</wp:post_name>
+        <wp:status>publish</wp:status>
+        <wp:post_parent>0</wp:post_parent>
+        <wp:menu_order>1</wp:menu_order>
+        <wp:post_type>page</wp:post_type>
+    </item>
+    <item>
+        <title>BikeMeter App</title>
+        <link>https://www.example.test/apps/bikemeter/</link>
+        <content:encoded><![CDATA[<div class="wp-block-columns"><div class="wp-block-column" style="flex-basis:66%"><h2 class="wp-block-heading">Bike Meter</h2><p>A bike computer.</p></div>
+<div class="wp-block-column"><figure class="wp-block-image size-full"><img src="https://www.example.test/wp-content/uploads/2026/07/BikeMeter-300x300.png" srcset="https://www.example.test/wp-content/uploads/2026/07/BikeMeter.png 1024w, https://www.example.test/wp-content/uploads/2026/07/BikeMeter-300x300.png 300w" alt="" width="300" /><figcaption class="wp-element-caption">The ride screen.</figcaption></figure></div></div>
+<figure class="wp-block-gallery"><figure class="wp-block-image"><img src="https://www.example.test/wp-content/uploads/2026/07/plan-scaled.png" alt="Planning" /></figure><figure class="wp-block-image"><img src="https://www.example.test/wp-content/uploads/2026/07/ride.png" alt="Riding" /></figure></figure>
+<figure class="wp-block-embed is-type-video"><div class="wp-block-embed__wrapper">https://www.youtube.com/watch?v=abc</div></figure>
+<table><thead><tr><th>Feature</th><th>Free</th></tr></thead><tbody><tr><td>Routes</td><td>Yes</td></tr></tbody></table>
+<p><img src="https://cdn.other.test/hotlinked.png" alt="Hotlinked" /></p>]]></content:encoded>
+        <excerpt:encoded><![CDATA[]]></excerpt:encoded>
+        <wp:post_id>91</wp:post_id>
+        <wp:post_name>bikemeter</wp:post_name>
+        <wp:status>publish</wp:status>
+        <wp:post_parent>10</wp:post_parent>
+        <wp:menu_order>0</wp:menu_order>
+        <wp:post_type>page</wp:post_type>
+    </item>
+    <item>
+        <title>About</title>
+        <link>https://www.example.test/about/</link>
+        <content:encoded><![CDATA[<p>About the designer.</p>]]></content:encoded>
+        <excerpt:encoded><![CDATA[]]></excerpt:encoded>
+        <wp:post_id>29</wp:post_id>
+        <wp:post_name>about</wp:post_name>
+        <wp:status>publish</wp:status>
+        <wp:post_parent>0</wp:post_parent>
+        <wp:menu_order>2</wp:menu_order>
+        <wp:post_type>page</wp:post_type>
+    </item>
+    <item>
+        <title>Old draft</title>
+        <link>https://www.example.test/?page_id=50</link>
+        <content:encoded><![CDATA[<p>Not published.</p>]]></content:encoded>
+        <wp:post_id>50</wp:post_id>
+        <wp:post_name>old-draft</wp:post_name>
+        <wp:status>draft</wp:status>
+        <wp:post_parent>0</wp:post_parent>
+        <wp:menu_order>0</wp:menu_order>
+        <wp:post_type>page</wp:post_type>
+    </item>
+    <item>
+        <title>Apps</title>
+        <link>https://www.example.test/?p=100</link>
+        <wp:post_id>100</wp:post_id>
+        <wp:status>publish</wp:status>
+        <wp:menu_order>1</wp:menu_order>
+        <wp:post_type>nav_menu_item</wp:post_type>
+        <category domain="nav_menu" nicename="primary"><![CDATA[Primary]]></category>
+        <wp:postmeta><wp:meta_key>_menu_item_type</wp:meta_key><wp:meta_value>post_type</wp:meta_value></wp:postmeta>
+        <wp:postmeta><wp:meta_key>_menu_item_object_id</wp:meta_key><wp:meta_value>10</wp:meta_value></wp:postmeta>
+        <wp:postmeta><wp:meta_key>_menu_item_menu_item_parent</wp:meta_key><wp:meta_value>0</wp:meta_value></wp:postmeta>
+    </item>
+    <item>
+        <title>BikeMeter</title>
+        <link>https://www.example.test/?p=101</link>
+        <wp:post_id>101</wp:post_id>
+        <wp:status>publish</wp:status>
+        <wp:menu_order>2</wp:menu_order>
+        <wp:post_type>nav_menu_item</wp:post_type>
+        <category domain="nav_menu" nicename="primary"><![CDATA[Primary]]></category>
+        <wp:postmeta><wp:meta_key>_menu_item_type</wp:meta_key><wp:meta_value>post_type</wp:meta_value></wp:postmeta>
+        <wp:postmeta><wp:meta_key>_menu_item_object_id</wp:meta_key><wp:meta_value>91</wp:meta_value></wp:postmeta>
+        <wp:postmeta><wp:meta_key>_menu_item_menu_item_parent</wp:meta_key><wp:meta_value>100</wp:meta_value></wp:postmeta>
+    </item>
+    <item>
+        <title>GitHub</title>
+        <link>https://www.example.test/?p=102</link>
+        <wp:post_id>102</wp:post_id>
+        <wp:status>publish</wp:status>
+        <wp:menu_order>3</wp:menu_order>
+        <wp:post_type>nav_menu_item</wp:post_type>
+        <category domain="nav_menu" nicename="primary"><![CDATA[Primary]]></category>
+        <wp:postmeta><wp:meta_key>_menu_item_type</wp:meta_key><wp:meta_value>custom</wp:meta_value></wp:postmeta>
+        <wp:postmeta><wp:meta_key>_menu_item_url</wp:meta_key><wp:meta_value>https://github.com/example</wp:meta_value></wp:postmeta>
+        <wp:postmeta><wp:meta_key>_menu_item_menu_item_parent</wp:meta_key><wp:meta_value>0</wp:meta_value></wp:postmeta>
+    </item>
+</channel>
+</rss>

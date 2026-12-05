@@ -1,0 +1,19 @@
+# Run the app image locally, the same way production runs it (compose.prod.yaml,
+# deploy/truenas-custom-app.yaml): docker compose up --build
+# Public site: http://localhost:8080   Admin: http://localhost:8081/admin
+# State goes to ./data (create it first, owned by you: mkdir -p data).
+services:
+  imprimatur:
+    build: .
+    user: "${UID:-1000}:${GID:-1000}"
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+    ports:
+      - "8080:8080"
+      - "8081:8081"
+    volumes:
+      - ./data:/data
+    environment:
+      SITE_URL: http://localhost:8080
+      ADMIN_URL: http://localhost:8081

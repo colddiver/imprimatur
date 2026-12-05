@@ -1,0 +1,142 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Controller\Admin;
+
+use App\Contact\ContactService;
+use App\Notification\NotificationService;
+use App\Payment\StripeClient;
+use App\Service\PageCacheService;
+use App\Service\SettingsService;
+use App\Service\SiteIconException;
+use App\Service\SiteIconService;
+use App\Site\SiteStateFactory;
+use App\Theme\ThemeRegistry;
+use Cake\Core\Configure;
+use Cake\Http\Response;
+use Cake\Mailer\Mailer;
+use Cake\Validation\Validation;
+use Psr\Http\Message\UploadedFileInterface;
+use RuntimeException;
+use Throwable;
+
+/**
+ * Site settings (name, tagline, footer, icon, theme, contact form). Applied immediately; the page
+ * cache is rebuilt.
+ */
+class SettingsController extends AdminController
+{
+    public function index(): ?Response
+    {
+        $settings = new SettingsService();
+        $icon = new SiteIconService();
+        if ($this->request->is('post')) {
+            $upload = $this->request->getData('site_icon');
+            if ($upload instanceof UploadedFileInterface && $upload->getError() === UPLOAD_ERR_OK) {
+                $tmp = (string)tempnam(TMP, 'icon');
+                try {
+                    $upload->moveTo($tmp);
+                    $icon->install($tmp);
+                    $this->audit('settings.icon');
+                } catch (SiteIconException $e) {
+                    $this->Flash->error($e->getMessage());
+
+                    return $this->redirect('/admin/settings');
+                } finally {
+                    if (is_file($tmp)) {
+                        unlink($tmp);
+                    }
+                }
+            } elseif ($this->request->getData('site_icon_reset')) {
+                $icon->reset();
+                $this->audit('settings.icon', null, ['reset' => true]);
+            }
+
+            $values = [];
+            foreach (['site_name', 'site_tagline', 'footer_text'] as $name) {
+                $values[$name] = mb_substr(trim((string)$this->request->getData($name)), 0, 300);
+            }
+            $values['publish_by_other'] = $this->request->getData('publish_by_other') ? '1' : '';
+            $values['payments_enabled'] = $this->request->getData('payments_enabled') ? '1' : '';
+
+            $contactEmail = trim((string)$this->request->getData('contact_email'));
+            if ($contactEmail !== '' && (mb_strlen($contactEmail) > 254 || !Validation::email($contactEmail))) {
+                $this->Flash->error('The address for contact form messages isn\'t a valid email address. Nothing was saved.');
+
+                return $this->redirect('/admin/settings');
+            }
+            $values['contact_email'] = $contactEmail;
+            $days = (int)$this->request->getData('contact_retention_days');
+            $values['contact_retention_days'] = (string)($days >= 1 && $days <= 3650 ? $days : ContactService::DEFAULT_RETENTION_DAYS);
+            $theme = (string)$this->request->getData('theme');
+            $values['theme'] = isset(ThemeRegistry::all()[$theme]) ? $theme : (string)$settings->get('theme');
+
+            $changed = [];
+            foreach ($values as $name => $value) {
+                if ($value !== (string)$settings->get($name)) {
+                    $settings->set($name, $value);
+                    $changed[] = $name;
+                }
+            }
+            if ($changed !== []) {
+                $this->audit('settings.update', null, ['changed' => $changed]);
+            }
+            (new PageCacheService())->rebuild((new SiteStateFactory())->published());
+            $this->Flash->success('Settings saved; the site is updated.');
+
+            return $this->redirect('/admin/settings');
+        }
+        $this->set('settings', $settings->all());
+        $this->set('iconCustom', $icon->isCustom());
+        $this->set('themes', ThemeRegistry::all());
+        $this->set('activeTheme', ThemeRegistry::active()->folder);
+        $this->set('mailEnabled', (bool)Configure::read('Imprimatur.mail.enabled'));
+        $this->set('telegramEnabled', (new NotificationService())->enabled());
+        $this->set('stripeConfigured', StripeClient::fromConfig() !== null);
+        $this->set('iconVersion', $icon->version());
+
+        return null;
+    }
+
+    /**
+     * Sends a test email to the signed-in Admin.
+     */
+    public function testEmail(): ?Response
+    {
+        $this->request->allowMethod('post');
+        $email = (string)($this->currentUser()['email'] ?? '');
+        if (!Configure::read('Imprimatur.mail.enabled')) {
+            $this->Flash->error('Email isn\'t configured (SMTP_URL).');
+        } elseif ($email === '') {
+            $this->Flash->error('Your account has no email address.');
+        } else {
+            try {
+                (new Mailer('default'))
+                    ->setTo($email)
+                    ->setSubject('Test from Imprimatur')
+                    ->deliver("Email from Imprimatur works: password reset links will reach you.\n");
+                $this->Flash->success(sprintf('Test email sent to %s.', $email));
+            } catch (Throwable $e) {
+                $this->Flash->error('The email wasn\'t sent: ' . $e->getMessage());
+            }
+        }
+
+        return $this->redirect('/admin/settings');
+    }
+
+    /**
+     * Sends a test message to the Telegram chat.
+     */
+    public function testTelegram(): ?Response
+    {
+        $this->request->allowMethod('post');
+        try {
+            (new NotificationService())->test((string)($this->currentUser()['username'] ?? 'an admin'));
+            $this->Flash->success('Test message sent to Telegram.');
+        } catch (RuntimeException $e) {
+            $this->Flash->error($e->getMessage());
+        }
+
+        return $this->redirect('/admin/settings');
+    }
+}

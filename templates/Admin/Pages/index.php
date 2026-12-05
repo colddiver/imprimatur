@@ -1,0 +1,62 @@
+<?php
+/**
+ * @var \App\View\AppView $this
+ * @var list<array{node: \App\Site\SiteNode, children: list<mixed>}> $tree
+ * @var array<int, list<string>> $changed
+ * @var \App\Site\SiteState $live
+ * @var \App\Site\SiteState $state
+ * @var \App\Model\Entity\Changeset|null $currentChangeset
+ */
+$this->assign('title', 'Pages');
+$csrf = h($this->getRequest()->getAttribute('csrfToken'));
+$render = function (array $branch, ?int $parentId = null) use (&$render, $changed, $live, $state, $csrf): string {
+    $html = '<ul class="tree-list" data-parent="' . ($parentId ?? '') . '">';
+    foreach ($branch as $entry) {
+        $node = $entry['node'];
+        $badges = '';
+        if (!$live->isVisible($node->id) && $state->isVisible($node->id)) {
+            $badges .= ' <span class="badge text-bg-success">new</span>';
+        }
+        foreach ($changed[$node->id] ?? [] as $kind) {
+            $badges .= ' <span class="badge text-bg-warning">' . h(['revision' => 'edited', 'move' => 'moved', 'delete' => 'removed'][$kind] ?? $kind) . '</span>';
+        }
+        if (!$state->isVisible($node->id)) {
+            $badges .= ' <span class="badge text-bg-secondary">not visible</span>';
+        }
+        $html .= sprintf(
+            '<li data-id="%1$d"><div class="d-flex flex-wrap gap-2 align-items-center">'
+            . '<span class="tree-handle" title="Drag to move" aria-hidden="true">⠿</span>'
+            . '<a href="/admin/pages/%1$d" class="fw-semibold">%2$s</a>'
+            . '<code class="small">%3$s</code>%4$s<span class="ms-auto d-flex gap-1">'
+            . '<a class="btn btn-sm btn-outline-secondary" href="/admin/pages/add?parent=%1$d">Add subpage</a>'
+            . '<a class="btn btn-sm btn-outline-secondary" href="/admin/pages/%1$d/move">Move</a>'
+            . '<form method="post" action="/admin/pages/%1$d/delete" onsubmit="return confirm(\'Remove this page (and its subpages) from the site when the changeset is published?\')">'
+            . '<input type="hidden" name="_csrfToken" value="%5$s"><button class="btn btn-sm btn-outline-danger">Remove</button></form>'
+            . '</span></div>%6$s</li>',
+            $node->id,
+            h($node->title !== '' ? $node->title : '(untitled)'),
+            h((string)($state->path($node->id) ?? $node->slug)),
+            $badges,
+            $csrf,
+            $render($entry['children'], $node->id),
+        );
+    }
+
+    return $html . '</ul>';
+};
+?>
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+    <h1 class="h3 mb-0">Pages</h1>
+    <span class="text-body-secondary"><?= $currentChangeset ? 'as they will be after this changeset' : 'as they are live' ?></span>
+    <a class="btn btn-primary ms-auto" href="/admin/pages/add">New page</a>
+</div>
+<?php if (!$tree) : ?>
+<div class="alert alert-info">No pages yet. Create a page with the slug <code>home</code> at the top level: it becomes the home page.</div>
+<?php else : ?>
+<p class="small text-body-secondary">Drag a page by <span aria-hidden="true">⠿</span> to reorder it, or onto another page's list to make it a subpage. Moves go into the changeset. <span class="d-none" id="tree-status" role="status"></span></p>
+<div class="card"><div class="card-body tree" id="page-tree" data-csrf="<?= $csrf ?>"><?= $render($tree) ?></div></div>
+<?php $this->append('script'); ?>
+    <script src="/js/admin/sortable.min.js" defer></script>
+    <script src="/js/admin/tree.js" defer></script>
+<?php $this->end(); ?>
+<?php endif; ?>

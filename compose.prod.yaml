@@ -1,0 +1,73 @@
+# Imprimatur in production on any Docker host: docker compose -f compose.prod.yaml up -d
+# For TrueNAS SCALE, use deploy/truenas-custom-app.yaml instead (Custom App → Install via YAML).
+# For a local try-out, compose.yaml builds and runs the image on localhost.
+#
+# Values come from a .env file beside this one: copy .env.example to .env and fill it in.
+# Everything the site keeps (database, media, page cache, backups, generated secrets) is in
+# DATA_DIR (default ./data). Create it before the first start, owned by APP_UID:APP_GID.
+#
+# The image: build it from this repository's Dockerfile
+# (`docker build -t imprimatur:<version> .`) or pull one your CI publishes on a release tag, and
+# set IMAGE to it, with its version.
+#
+# Put a reverse proxy that terminates TLS in front of both ports: SITE_URL → PUBLIC_PORT, and
+# ADMIN_URL → ADMIN_PORT, the latter reachable only from your own networks.
+#
+# First start: the log prints a one-time link (valid for an hour) to create the first admin;
+# `docker compose -f compose.prod.yaml exec imprimatur bin/cake setup_link` prints a new one.
+# Upgrade or roll back: change the version in IMAGE, then `up -d` again. Every start backs up the
+# database to DATA_DIR/backups before migrating; a failed migration stops the container.
+
+services:
+  imprimatur:
+    # Pinned to a version, never a moving tag: a rollback is an edit to one line of .env.
+    image: ${IMAGE:?set IMAGE in .env, for example registry.example.com/imprimatur:0.4.0}
+    container_name: imprimatur
+    restart: unless-stopped
+    networks:
+      - default
+    user: "${APP_UID:-568}:${APP_GID:-568}"
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+    ports:
+      # Public site, read-only.
+      - "${PUBLIC_PORT:-8080}:8080"
+      # Admin and agent API.
+      - "${ADMIN_PORT:-8081}:8081"
+    volumes:
+      - ${DATA_DIR:-./data}:/data
+    environment:
+      SITE_URL: ${SITE_URL:?set SITE_URL in .env}
+      ADMIN_URL: ${ADMIN_URL:?set ADMIN_URL in .env}
+      # The network's gateway (see networks below) when the proxy runs in another container on
+      # this host; the proxy's address when it connects from elsewhere. Never a whole range.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      # Your LAN and VPN ranges, plus the gateway when the proxy is a container on this host.
+      ADMIN_ALLOWED_NETWORKS: ${ADMIN_ALLOWED_NETWORKS:?set ADMIN_ALLOWED_NETWORKS in .env}
+      TZ: ${TZ:-UTC}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      NIGHTLY_BACKUP_AT: ${NIGHTLY_BACKUP_AT:-03:30}
+      NIGHTLY_BACKUPS_TO_KEEP: ${NIGHTLY_BACKUPS_TO_KEEP:-14}
+      SECURITY_SALT: ${SECURITY_SALT:-}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+# A fixed subnet, so the gateway named in TRUSTED_PROXIES and ADMIN_ALLOWED_NETWORKS never moves
+# when the network is recreated (Docker otherwise picks the next free range). Pick a range no
+# other network on the host uses.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${NETWORK_SUBNET:-172.31.200.0/24}
+          gateway: ${NETWORK_GATEWAY:-172.31.200.1}
