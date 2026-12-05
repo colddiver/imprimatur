@@ -8,6 +8,12 @@ name: Image
 on:
   push:
     tags: ['v*', '[0-9]*']
+  # By hand (Actions → Image → Run workflow) for a release whose build didn't start or failed.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build (for example 0.3.7)
+        required: true
 
 permissions:
   contents: read
@@ -18,11 +24,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
 
       - name: Version and image name
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::tag $GITHUB_REF_NAME is not a version"; exit 1; }
+          TAG="${{ inputs.tag || github.ref_name }}"
+          VERSION="${TAG#v}"
+          echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::tag $TAG is not a version"; exit 1; }
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
 
