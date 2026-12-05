@@ -31,8 +31,7 @@ $csrf = h($this->getRequest()->getAttribute('csrfToken'));
 <p class="text-body-secondary">Every file is used on the live site.</p>
 <?php endif; ?>
 <?php if ($canDelete && $assets) : ?>
-<form method="post" action="/admin/library/delete" id="delete-media"
-    onsubmit="const n = this.querySelectorAll('input[name=&quot;names[]&quot;]:checked').length; return n > 0 && confirm('Delete ' + n + ' media? Their files are deleted. This can\'t be undone, and a revert to an old publish won\'t bring them back.')">
+<form method="post" action="/admin/library/delete" id="delete-media">
     <input type="hidden" name="_csrfToken" value="<?= $csrf ?>">
     <div class="d-flex flex-wrap gap-3 align-items-center mb-2">
         <div class="form-check mb-0">
@@ -79,6 +78,7 @@ $csrf = h($this->getRequest()->getAttribute('csrfToken'));
     const boxes = [...document.querySelectorAll('input[name="names[]"]:not(:disabled)')];
     const all = document.getElementById('select-all');
     const button = document.getElementById('delete-selected');
+    const form = document.getElementById('delete-media');
     const update = () => {
         const n = boxes.filter((b) => b.checked).length;
         button.disabled = n === 0;
@@ -89,6 +89,14 @@ $csrf = h($this->getRequest()->getAttribute('csrfToken'));
     all.disabled = boxes.length === 0;
     all.addEventListener('change', () => { boxes.forEach((b) => { b.checked = all.checked; }); update(); });
     boxes.forEach((b) => b.addEventListener('change', update));
+    // The checkboxes are outside the form (form="delete-media"), so count them here rather than
+    // with form.querySelectorAll, which only sees the form's descendants.
+    form.addEventListener('submit', (e) => {
+        const n = boxes.filter((b) => b.checked).length;
+        if (n === 0 || !confirm(`Delete ${n} media? Their files are deleted. This can't be undone, and a revert to an old publish won't bring them back.`)) {
+            e.preventDefault();
+        }
+    });
 })();
 </script>
 <?php endif; ?>
