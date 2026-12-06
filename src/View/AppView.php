@@ -37,5 +37,8 @@ class AppView extends View
      */
     public function initialize(): void
     {
+        // Theme templates: responsive images from the media library.
+        $this->addHelper('Image');
+        $this->addHelper('Theme');
     }
 }

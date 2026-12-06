@@ -1,0 +1,25 @@
+name: CI
+
+# Every push to main and every pull request: code style, PHPStan, tests on SQLite and MariaDB, the
+# editor's round trips, then the app image is built and smoke-tested. See bin/ci.sh. This is the
+# gate for pull requests here; in development the same checks also run before each push
+# (.githooks/pre-push, bin/check.sh).
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checks, tests and smoke test
+        run: sh bin/ci.sh "imprimatur-ci:${{ github.sha }}"

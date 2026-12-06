@@ -14,6 +14,9 @@ $render = function (array $branch, ?int $parentId = null) use (&$render, $change
     foreach ($branch as $entry) {
         $node = $entry['node'];
         $badges = '';
+        if ($node->type === 'post') {
+            $badges .= ' <span class="badge text-bg-info">post' . ($node->postDate !== null ? ' · ' . h(substr($node->postDate, 0, 10)) : '') . '</span>';
+        }
         if (!$live->isVisible($node->id) && $state->isVisible($node->id)) {
             $badges .= ' <span class="badge text-bg-success">new</span>';
         }
@@ -29,6 +32,7 @@ $render = function (array $branch, ?int $parentId = null) use (&$render, $change
             . '<a href="/admin/pages/%1$d" class="fw-semibold">%2$s</a>'
             . '<code class="small">%3$s</code>%4$s<span class="ms-auto d-flex gap-1">'
             . '<a class="btn btn-sm btn-outline-secondary" href="/admin/pages/add?parent=%1$d">Add subpage</a>'
+            . '<a class="btn btn-sm btn-outline-secondary" href="/admin/pages/add?type=post&amp;parent=%1$d">Add post</a>'
             . '<a class="btn btn-sm btn-outline-secondary" href="/admin/pages/%1$d/move">Move</a>'
             . '<form method="post" action="/admin/pages/%1$d/delete" onsubmit="return confirm(\'Remove this page (and its subpages) from the site when the changeset is published?\')">'
             . '<input type="hidden" name="_csrfToken" value="%5$s"><button class="btn btn-sm btn-outline-danger">Remove</button></form>'

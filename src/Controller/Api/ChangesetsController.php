@@ -125,7 +125,7 @@ class ChangesetsController extends ApiController
     {
         $this->ownChangeset($id);
         $data = (array)$this->request->getData();
-        $fields = array_intersect_key($data, array_flip([...self::PAGE_FIELDS, 'parent_id', 'position']));
+        $fields = array_intersect_key($data, array_flip([...self::PAGE_FIELDS, 'type', 'parent_id', 'position']));
 
         return $this->write('page.create', (int)$id, fn(): array => $this->pageResult(
             (int)$id,

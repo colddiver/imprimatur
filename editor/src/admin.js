@@ -120,6 +120,10 @@ export async function editComponent(context, {name, label, attributes}) {
                 prices.push([value, `${value} (not in Payments)`]);
             }
             fields.push({name: key, label, type: 'select', value, options: [['', '(choose a price)'], ...prices]});
+        } else if (spec.type === 'page') {
+            const pages = linkOptions(context).filter(([v]) => v !== 'url');
+            pages[0] = ['', '(this page)'];
+            fields.push({name: key, label, type: 'select', value, options: pages});
         } else if (spec.type === 'link') {
             const known = linkOptions(context).some(([v]) => v === value);
             fields.push({name: key, label, type: 'select', value: value && !known ? 'url' : value, options: linkOptions(context)});

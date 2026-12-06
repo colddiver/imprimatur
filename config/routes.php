@@ -139,6 +139,13 @@ return function (RouteBuilder $routes): void {
             ['pass' => ['sha', 'file'], 'sha' => '[0-9a-f]{64}', 'file' => '[a-z0-9-]+\.[a-z0-9]{2,4}'],
         );
 
+        // Map images made at publish (StaticMap); nginx serves them directly in the container.
+        $builder->connect(
+            '/_map/{file}',
+            ['controller' => 'Media', 'action' => 'map'],
+            ['pass' => ['file'], 'file' => '[0-9a-f]{64}\.webp'],
+        );
+
         // The contact form (ContactController). Page slugs can't contain "_", so no page can
         // take these paths.
         $builder->connect('/_contact/challenge', ['controller' => 'Contact', 'action' => 'challenge'])->setMethods(['GET']);

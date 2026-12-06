@@ -104,6 +104,7 @@ RUN composer dump-autoload --no-dev --optimize \
     && mkdir -p /data && chmod 0777 /data \
     && ln -sfn /data/cache/site webroot/_cache \
     && ln -sfn /data/media/public webroot/m \
+    && ln -sfn /data/cache/maps webroot/_map \
     && rm -f /usr/bin/composer
 
 # TrueNAS apps run as 568:568 ("apps"). Any other UID works too.

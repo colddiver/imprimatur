@@ -9,18 +9,21 @@ namespace App\Markdown;
  *
  * Attribute types:
  *   enum   one of the listed values
- *   media  `media:<asset-name>` of an existing media asset
+ *   media  `media:<asset-name>` of an existing media asset: an image, or any file with `file`
  *   link   `page:<id>` (optionally #anchor), or an http(s):// or mailto: URL
  *   text   free text, up to 200 characters
  *   flag   on when present: `{disabled}` (or `disabled=true`; `disabled=false` is off)
  *   price  the key of a price allowed in Admin → Payments (Stripe)
+ *   video  the address of a YouTube or Vimeo video (VideoUrl)
+ *   number a number from `min` to `max`, whole with `integer`
+ *   page   a page on the site, page:<id> (passed to the theme as its id)
  *
  * `requiredUnless` names a flag that, when on, makes a required attribute optional.
  */
 final class ComponentRegistry
 {
     /**
-     * @var array<string, array{leaf: bool, label: string, attributes: array<string, array{type: string, values?: list<string>, required?: bool, requiredUnless?: string}>, children?: string, parent?: string, images?: bool, once?: bool}>
+     * @var array<string, array{leaf: bool, label: string, attributes: array<string, array{type: string, values?: list<string>, required?: bool, requiredUnless?: string, file?: bool, min?: int|float, max?: int|float, integer?: bool}>, children?: string, parent?: string, images?: bool, once?: bool, map?: bool, posts?: bool}>
      */
     public const COMPONENTS = [
         'hero' => [
@@ -41,6 +44,9 @@ final class ComponentRegistry
             'images' => true,
             'attributes' => [
                 'columns' => ['type' => 'enum', 'values' => ['2', '3', '4']],
+                // small: thumbnails (square, six across on wide screens); large, the default: the
+                // whole images, `columns` across.
+                'size' => ['type' => 'enum', 'values' => ['small', 'large']],
             ],
         ],
         'cards' => [
@@ -60,6 +66,16 @@ final class ComponentRegistry
                 'href' => ['type' => 'link'],
                 // cover: a photo across the top of the card; icon: a small square image (app icons).
                 'image-style' => ['type' => 'enum', 'values' => ['cover', 'icon']],
+            ],
+        ],
+        // Text beside an image, the image on the left or the right (`side`); on phones the image
+        // comes first. Several in a row, alternating sides, make a page of features or steps.
+        'split' => [
+            'leaf' => false,
+            'label' => 'none',
+            'attributes' => [
+                'image' => ['type' => 'media', 'required' => true],
+                'side' => ['type' => 'enum', 'values' => ['left', 'right']],
             ],
         ],
         'callout' => [
@@ -108,8 +124,63 @@ final class ComponentRegistry
             'leaf' => true,
             'label' => 'optional',
             'attributes' => [
-                'src' => ['type' => 'media', 'required' => true],
+                'src' => ['type' => 'media', 'required' => true, 'file' => true],
                 'poster' => ['type' => 'media'],
+            ],
+        ],
+        // A YouTube or Vimeo video. Nothing loads from the video site until the visitor clicks:
+        // the page shows the label (the video's title) over the poster, or a plain panel.
+        'embed' => [
+            'leaf' => true,
+            'label' => 'optional',
+            'attributes' => [
+                'url' => ['type' => 'video', 'required' => true],
+                'poster' => ['type' => 'media'],
+            ],
+        ],
+        // The posts under a page, newest first: by default those of the page it is on (a blog or
+        // news page), or those of `from` (latest news on the home page), at most `limit`, only
+        // those tagged `tag`.
+        'posts' => [
+            'leaf' => true,
+            'label' => 'none',
+            'posts' => true,
+            'attributes' => [
+                'from' => ['type' => 'page'],
+                'limit' => ['type' => 'number', 'min' => 1, 'max' => 100, 'integer' => true],
+                'tag' => ['type' => 'text'],
+            ],
+        ],
+        // A map with one or more pins: a live map (Leaflet) once in view, a still image made from map
+        // tiles when the page is rendered until then (and without JavaScript), the places listed
+        // under it. zoom: 3
+        // (a continent) to 18 (a building); by default 14 for one pin, the closest that fits for several.
+        'map' => [
+            'leaf' => false,
+            'label' => 'none',
+            'map' => true,
+            'children' => 'pin',
+            'attributes' => [
+                'zoom' => ['type' => 'number', 'min' => 3, 'max' => 18, 'integer' => true],
+            ],
+        ],
+        // A place on a map; the label names it.
+        'pin' => [
+            'leaf' => true,
+            'label' => 'required',
+            'parent' => 'map',
+            'attributes' => [
+                'lat' => ['type' => 'number', 'required' => true, 'min' => -85, 'max' => 85],
+                'lon' => ['type' => 'number', 'required' => true, 'min' => -180, 'max' => 180],
+            ],
+        ],
+        // A file to download (a PDF, a sheet…) from the media library, as a card with its type and
+        // size. Its label is the card's title (the file's name without one).
+        'download' => [
+            'leaf' => true,
+            'label' => 'optional',
+            'attributes' => [
+                'file' => ['type' => 'media', 'required' => true, 'file' => true],
             ],
         ],
         // The contact form (name, email, subject, message, consent). Its label is the send
@@ -148,7 +219,7 @@ final class ComponentRegistry
     }
 
     /**
-     * @return array{leaf: bool, label: string, attributes: array<string, array{type: string, values?: list<string>, required?: bool, requiredUnless?: string}>, children?: string, parent?: string, images?: bool, once?: bool}|null
+     * @return array{leaf: bool, label: string, attributes: array<string, array{type: string, values?: list<string>, required?: bool, requiredUnless?: string, file?: bool, min?: int|float, max?: int|float, integer?: bool}>, children?: string, parent?: string, images?: bool, once?: bool, map?: bool, posts?: bool}|null
      */
     public static function get(string $name): ?array
     {

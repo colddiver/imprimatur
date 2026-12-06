@@ -42,11 +42,15 @@ class ThemeContractTest extends TestCase
         foreach (ComponentRegistry::names() as $component) {
             $this->assertFileExists($templates . "element/components/$component.php", "component $component");
         }
-        foreach (['element/image.php', 'Site/page.php', 'Site/not_found.php'] as $file) {
+        // Error pages too: the public site's errors use the theme (layout/error.php, templates/Error/).
+        foreach (['element/image.php', 'Site/page.php', 'Site/not_found.php', 'layout/error.php', 'Error/error400.php', 'Error/error500.php'] as $file) {
             $this->assertFileExists($templates . $file);
         }
         foreach ($theme->layouts as $layout) {
             $this->assertFileExists($templates . "layout/$layout.php", "layout $layout");
+            $template = $theme->templateFor($layout);
+            $this->assertFileExists($templates . "Site/$template.php", "layout $layout: view template $template");
+            $this->assertNotSame('', $theme->layoutDescriptions()[$layout], "layout $layout says what it is for");
         }
     }
 

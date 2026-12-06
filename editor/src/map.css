@@ -1,0 +1,15 @@
+/* Pins like those drawn on the still image: a white-rimmed dot, numbered when there are several. */
+.imp-map-live { width: 100%; height: 100%; }
+.imp-map-pin-wrap { background: none; border: 0; }
+.imp-map-pin {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 4px solid #fff;
+    border-radius: 50%;
+    background: var(--imp-accent, #0f64a9);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .35);
+    color: #fff;
+    font: 700 13px/1 system-ui, sans-serif;
+}

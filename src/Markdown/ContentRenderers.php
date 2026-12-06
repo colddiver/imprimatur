@@ -107,13 +107,38 @@ final class ContentRenderers implements NodeRendererInterface
             }
         }
 
-        return $this->context->components->component($node->name, [
+        $attributes = $this->attributes($node);
+        $data = [
             'label' => $node->label,
-            'attributes' => $this->attributes($node),
+            'attributes' => $attributes,
             'html' => $childRenderer->renderNodes($node->children()),
             'images' => !empty($definition['images']) ? $this->images($node) : [],
             'children' => $children,
-        ]);
+        ];
+        if (!empty($definition['posts'])) {
+            $data['posts'] = $this->context->posts(
+                isset($attributes['from']) ? (int)$attributes['from'] : null,
+                isset($attributes['limit']) ? (int)$attributes['limit'] : null,
+                isset($attributes['tag']) ? (string)$attributes['tag'] : null,
+            );
+        }
+        if (!empty($definition['map'])) {
+            $pins = [];
+            foreach ($children as $child) {
+                if (isset($child['attributes']['lat'], $child['attributes']['lon'])) {
+                    $place = $child['attributes'];
+                    $pins[] = ['lat' => (float)$place['lat'], 'lon' => (float)$place['lon'], 'label' => (string)$child['label']];
+                }
+            }
+            if ($pins === []) {
+                $diagnostics->error('Component "map" needs at least one place: ::pin[Name]{lat=… lon=…} inside it.');
+            } else {
+                $zoom = isset($attributes['zoom']) ? (int)$attributes['zoom'] : null;
+                $data['map'] = $this->context->staticMap($pins, $zoom);
+            }
+        }
+
+        return $this->context->components->component($node->name, $data);
     }
 
     /**
@@ -140,10 +165,19 @@ final class ContentRenderers implements NodeRendererInterface
                 'enum' => in_array($value, $spec['values'] ?? [], true)
                     ? $value
                     : $this->badEnum($node->name, $key, $value, $spec['values'] ?? []),
-                'media' => $this->context->resolveMedia($value, $node->name !== 'video' || $key === 'poster'),
+                // Images only, unless the attribute takes any file (a video, a download).
+                'media' => $this->context->resolveMedia($value, empty($spec['file'])),
                 'link' => $this->context->resolveLink($value),
+                'page' => $this->context->resolvePage($value),
                 'flag' => $this->flag($node->name, $key, $value),
                 'price' => $this->context->resolvePrice($value),
+                'video' => VideoUrl::parse($value)?->toArray() ?? $this->badValue(
+                    $node->name,
+                    $key,
+                    $value,
+                    'a YouTube or Vimeo address',
+                ),
+                'number' => $this->number($node->name, $key, $value, $spec),
                 default => mb_substr($value, 0, 200),
             };
         }
@@ -167,6 +201,34 @@ final class ContentRenderers implements NodeRendererInterface
             'false' => false,
             default => $this->badEnum($component, $key, $value, ['true', 'false']),
         };
+    }
+
+    /**
+     * A number within the attribute's range (`min`, `max`), whole when it says `integer`.
+     *
+     * @param array{min?: int|float, max?: int|float, integer?: bool} $spec
+     */
+    private function number(string $component, string $key, string $value, array $spec): int|float|null
+    {
+        $pattern = !empty($spec['integer']) ? '/^-?\d+$/' : '/^-?\d+(\.\d+)?$/';
+        $number = preg_match($pattern, $value) ? (!empty($spec['integer']) ? (int)$value : (float)$value) : null;
+        if ($number === null || (isset($spec['min']) && $number < $spec['min']) || (isset($spec['max']) && $number > $spec['max'])) {
+            return $this->badValue($component, $key, $value, sprintf(
+                '%s from %s to %s',
+                !empty($spec['integer']) ? 'a whole number' : 'a number',
+                $spec['min'] ?? '…',
+                $spec['max'] ?? '…',
+            ));
+        }
+
+        return $number;
+    }
+
+    private function badValue(string $component, string $key, string $value, string $expected): null
+    {
+        $this->context->diagnostics->error(sprintf('Component "%s": %s="%s" is not %s.', $component, $key, $value, $expected));
+
+        return null;
     }
 
     /**

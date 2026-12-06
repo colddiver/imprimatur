@@ -20,6 +20,9 @@ class SettingsService
         'publish_by_other' => '',
         // A folder in themes/; empty for the THEME environment variable's (default bootstrap).
         'theme' => '',
+        // Colours chosen for each theme in Settings, as JSON: {"bootstrap": {"accent": "#0f64a9"}}.
+        // A theme declares which it offers (theme.json "colors"); App\Theme\ThemeColors.
+        'theme_colors' => '',
         // Where contact form messages are emailed (only when SMTP_URL is set). Never shown on
         // the site. Empty: messages are only kept in Admin → Messages.
         'contact_email' => '',

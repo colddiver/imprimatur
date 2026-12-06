@@ -166,4 +166,30 @@ class SiteControllerTest extends ContentTestCase
         $this->get('/admin/media/' . $upload['version_id']);
         $this->assertResponseCode(404);
     }
+
+    public function testMapImagesAreServedOnBothDoors(): void
+    {
+        $dir = DATA . 'cache' . DS . 'maps';
+        if (!is_dir($dir)) {
+            mkdir($dir, 0770, true);
+        }
+        $file = str_repeat('d', 64) . '.webp';
+        file_put_contents($dir . DS . $file, 'RIFF....WEBP');
+        try {
+            foreach (['public', 'admin'] as $door) {
+                $this->door($door);
+                $this->get('/_map/' . $file);
+                $this->assertResponseOk();
+                $this->assertContentType('image/webp');
+                $this->assertHeaderContains('Cache-Control', 'immutable');
+            }
+            $this->door('public');
+            $this->get('/_map/' . str_repeat('e', 64) . '.webp');
+            $this->assertResponseCode(404);
+            $this->get('/_map/..%2Fsecrets.webp');
+            $this->assertResponseCode(404);
+        } finally {
+            unlink($dir . DS . $file);
+        }
+    }
 }

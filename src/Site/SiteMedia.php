@@ -22,6 +22,7 @@ final class SiteMedia
         public readonly float $focalX,
         public readonly float $focalY,
         public readonly bool $draft,
+        public readonly ?int $bytes = null,
     ) {
     }
 

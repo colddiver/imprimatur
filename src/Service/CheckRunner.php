@@ -6,6 +6,7 @@ namespace App\Service;
 use App\Markdown\MarkdownRenderer;
 use App\Markdown\NullComponentRenderer;
 use App\Markdown\RenderContext;
+use App\Site\PagePatterns;
 use App\Site\SiteState;
 use App\Site\SiteStateFactory;
 use App\Theme\ThemeRegistry;
@@ -195,12 +196,15 @@ class CheckRunner
             $add('warning', $label, 'This page won\'t be visible: its parent page isn\'t on the site.');
         }
 
-        $context = new RenderContext($state, new NullComponentRenderer());
+        $context = new RenderContext($state, new NullComponentRenderer(), nodeId: $nodeId);
         $this->markdown->render($node->body, $context);
         foreach ($context->diagnostics->all() as $diagnostic) {
             $add($diagnostic['level'], $label, $diagnostic['message']);
         }
 
+        foreach (PagePatterns::check($this->markdown->parse($node->body), $node->layout) as $problem) {
+            $add('warning', $label, $problem);
+        }
         if (preg_match_all('/\[TO CONFIRM:?([^\]]*)\]/i', $node->body, $m)) {
             foreach ($m[1] as $what) {
                 $add('error', $label, 'Still to confirm: ' . (trim($what) !== '' ? trim($what) : '(no detail)'));

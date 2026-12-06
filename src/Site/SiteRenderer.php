@@ -13,6 +13,7 @@ use App\Payment\Prices;
 use App\Service\SettingsService;
 use App\Service\SiteIconService;
 use App\Theme\Theme;
+use App\Theme\ThemeColors;
 use App\Theme\ThemeComponentRenderer;
 use App\Theme\ThemeRegistry;
 use App\View\AppView;
@@ -35,6 +36,90 @@ class SiteRenderer
     }
 
     /**
+     * A post's date and tags, and the newer and older posts beside it; null for a page.
+     *
+     * @return array{date: string|null, tags: list<string>, newer: array{title: string, url: string}|null, older: array{title: string, url: string}|null}|null
+     */
+    public function post(SiteState $state, SiteNode $node, string $linkBase = ''): ?array
+    {
+        if ($node->type !== 'post') {
+            return null;
+        }
+        $siblings = $state->posts($node->parentId);
+        $index = array_search($node->id, array_map(fn(SiteNode $p): int => $p->id, $siblings), true);
+        $link = fn(?SiteNode $n): ?array => $n === null ? null : ['title' => $n->title, 'url' => $linkBase . $state->path($n->id)];
+
+        return [
+            'date' => $node->postDate,
+            'tags' => $node->tags,
+            'newer' => $index === false || $index === 0 ? null : $link($siblings[$index - 1]),
+            'older' => $index === false ? null : $link($siblings[$index + 1] ?? null),
+        ];
+    }
+
+    /**
+     * The Atom feed of a page with posts, or of a post's page: its address and title; null elsewhere.
+     *
+     * @return array{url: string, title: string}|null
+     */
+    public function feed(SiteState $state, SiteNode $node, string $linkBase = ''): ?array
+    {
+        $page = $node->type === 'post' && $node->parentId !== null ? $state->node($node->parentId) : $node;
+        if ($page === null || $state->posts($page->id) === []) {
+            return null;
+        }
+
+        return [
+            'url' => $linkBase . $state->path($page->id) . 'feed.xml',
+            'title' => Feed::title($page, (string)$this->settings->get('site_name')),
+        ];
+    }
+
+    /**
+     * The guide a page belongs to, for a theme's chapter navigation: the highest page above it
+     * (or itself) in an unbroken line of pages with its layout, and that page's subpages in
+     * reading order (depth first), with the pages before and after this one. Null for a page on
+     * its own.
+     *
+     * @return array{title: string, url: string, pages: list<array{title: string, url: string, depth: int, current: bool}>, previous: array{title: string, url: string}|null, next: array{title: string, url: string}|null}|null
+     */
+    public function guide(SiteState $state, SiteNode $node, string $linkBase = ''): ?array
+    {
+        $root = $node;
+        foreach (array_reverse($state->ancestors($node->id)) as $ancestor) {
+            if ($ancestor->layout !== $node->layout) {
+                break;
+            }
+            $root = $ancestor;
+        }
+        // Posts aren't chapters.
+        $sequence = [$root, ...array_filter($state->visibleNodes($root->id), fn(SiteNode $n): bool => $n->type !== 'post')];
+        $sequence = array_values($sequence);
+        if (count($sequence) < 2) {
+            return null;
+        }
+        $rootDepth = count($state->ancestors($root->id));
+        $link = fn(SiteNode $n): array => ['title' => $n->title, 'url' => $linkBase . $state->path($n->id)];
+        $pages = [];
+        $index = 0;
+        foreach ($sequence as $i => $page) {
+            if ($page->id === $node->id) {
+                $index = $i;
+            }
+            $pages[] = $link($page) + [
+                'depth' => count($state->ancestors($page->id)) - $rootDepth,
+                'current' => $page->id === $node->id,
+            ];
+        }
+
+        return $link($root) + [
+            'pages' => $pages,
+            'previous' => $index > 0 ? $link($sequence[$index - 1]) : null,
+            'next' => isset($sequence[$index + 1]) ? $link($sequence[$index + 1]) : null,
+        ];
+    }
+
+    /**
      * @param string $linkBase '' for the live site, '/admin/preview/<id>' for a preview.
      * @param array<string, mixed>|null $preview Banner data in a preview: id, title.
      * @param array<string, mixed>|null $contactForm After a contact form was sent from this page:
@@ -50,7 +135,7 @@ class SiteRenderer
         ?array $contactForm = null,
         ?array $paymentButton = null,
     ): RenderedPage {
-        $theme = $this->theme !== null ? ThemeRegistry::load($this->theme) : ThemeRegistry::active();
+        $theme = $this->theme();
         $view = $this->view($theme, $theme->layoutFor($node->layout));
 
         // Component templates render first, and may use the theme's assets (icons).
@@ -69,6 +154,7 @@ class SiteRenderer
             new MediaUrls(widths: $theme->imageWidths),
             $linkBase,
             prices: $this->prices,
+            nodeId: $node->id,
         );
         $content = $this->markdown->render($node->body, $context);
 
@@ -92,17 +178,21 @@ class SiteRenderer
                 fn(SiteNode $a): array => ['title' => $a->title, 'url' => $linkBase . $state->path($a->id)],
                 $state->ancestors($node->id),
             ),
+            'toc' => $context->headings,
+            'post' => $this->post($state, $node, $linkBase),
+            'feed' => $this->feed($state, $node, $linkBase),
+            'guide' => $this->guide($state, $node, $linkBase),
             'subpages' => array_map(
                 fn(SiteNode $c): array => [
                     'title' => $c->title,
                     'url' => $linkBase . $state->path($c->id),
                     'excerpt' => $c->excerpt ?? $c->metaDescription,
                 ],
-                $state->children($node->id),
+                $state->pages($node->id),
             ),
         ]);
 
-        return new RenderedPage($view->render('page'), $context->diagnostics);
+        return new RenderedPage($view->render($theme->templateFor($node->layout)), $context->diagnostics);
     }
 
     /**
@@ -112,10 +202,61 @@ class SiteRenderer
      */
     public function notFound(SiteState $state, string $linkBase = '', ?array $preview = null): string
     {
-        $theme = $this->theme !== null ? ThemeRegistry::load($this->theme) : ThemeRegistry::active();
+        $theme = $this->theme();
         $view = $this->view($theme, 'default');
-        $view->set($this->commonVars($theme, $state, new MenuResolver($state, $linkBase, ''), $preview) + [
+        $view->set($this->pagelessVars($theme, $state, $linkBase, $preview));
+
+        return $view->render('not_found');
+    }
+
+    /**
+     * What the theme's error templates (templates/Error/, layout/error.php) need besides CakePHP's
+     * own error variables: the site's name, menus, icons and theme assets, and no page. The public
+     * door's ErrorController sets these with the theme, so an error looks like the site.
+     *
+     * @return array<string, mixed>
+     */
+    public function errorVars(SiteState $state): array
+    {
+        return $this->pagelessVars($this->theme(), $state, '', null);
+    }
+
+    /**
+     * The theme's error500 template as a static page, for the page cache: nginx serves it when PHP
+     * itself doesn't answer (502, 503, 504), so even then the visitor sees the site's look.
+     */
+    public function serverError(SiteState $state): string
+    {
+        $theme = $this->theme();
+        $view = (new ViewBuilder())
+            ->setClassName(AppView::class)
+            ->setTheme($theme->pluginName())
+            ->setTemplatePath('Error')
+            ->setLayout('error')
+            ->build();
+        $view->set($this->errorVars($state) + [
+            'code' => 500,
+            'message' => 'An Internal Error Has Occurred.',
+            'url' => '/',
+        ]);
+
+        return $view->render('error500');
+    }
+
+    private function theme(): Theme
+    {
+        return $this->theme !== null ? ThemeRegistry::load($this->theme) : ThemeRegistry::active();
+    }
+
+    /**
+     * @param array<string, mixed>|null $preview
+     * @return array<string, mixed>
+     */
+    private function pagelessVars(Theme $theme, SiteState $state, string $linkBase, ?array $preview): array
+    {
+        return $this->commonVars($theme, $state, new MenuResolver($state, $linkBase, ''), $preview) + [
             'page' => null,
+            'content' => '',
             'components' => [],
             'path' => '',
             'canonical' => null,
@@ -123,9 +264,7 @@ class SiteRenderer
             'ogImage' => null,
             'breadcrumbs' => [],
             'subpages' => [],
-        ]);
-
-        return $view->render('not_found');
+        ];
     }
 
     private function view(Theme $theme, string $layout): View
@@ -160,7 +299,19 @@ class SiteRenderer
             'themeVersion' => $theme->version,
             'preview' => $preview,
             'isPreview' => $state->isPreview(),
+            'themeColors' => self::colors($theme, $this->settings)->variables(),
         ];
+    }
+
+    /**
+     * The colours an Admin chose for this theme (Settings → Colours).
+     */
+    public static function colors(Theme $theme, SettingsService $settings): ThemeColors
+    {
+        $all = json_decode((string)$settings->get('theme_colors'), true);
+        $chosen = is_array($all) && is_array($all[$theme->folder] ?? null) ? array_map('strval', $all[$theme->folder]) : [];
+
+        return new ThemeColors($theme, $chosen);
     }
 
     private function absolute(string $path): ?string

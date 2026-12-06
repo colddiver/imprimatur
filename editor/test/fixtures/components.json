@@ -38,6 +38,13 @@
                     "3",
                     "4"
                 ]
+            },
+            "size": {
+                "type": "enum",
+                "values": [
+                    "small",
+                    "large"
+                ]
             }
         }
     },
@@ -72,6 +79,23 @@
                 "values": [
                     "cover",
                     "icon"
+                ]
+            }
+        }
+    },
+    "split": {
+        "leaf": false,
+        "label": "none",
+        "attributes": {
+            "image": {
+                "type": "media",
+                "required": true
+            },
+            "side": {
+                "type": "enum",
+                "values": [
+                    "left",
+                    "right"
                 ]
             }
         }
@@ -143,10 +167,87 @@
         "attributes": {
             "src": {
                 "type": "media",
+                "required": true,
+                "file": true
+            },
+            "poster": {
+                "type": "media"
+            }
+        }
+    },
+    "embed": {
+        "leaf": true,
+        "label": "optional",
+        "attributes": {
+            "url": {
+                "type": "video",
                 "required": true
             },
             "poster": {
                 "type": "media"
+            }
+        }
+    },
+    "posts": {
+        "leaf": true,
+        "label": "none",
+        "posts": true,
+        "attributes": {
+            "from": {
+                "type": "page"
+            },
+            "limit": {
+                "type": "number",
+                "min": 1,
+                "max": 100,
+                "integer": true
+            },
+            "tag": {
+                "type": "text"
+            }
+        }
+    },
+    "map": {
+        "leaf": false,
+        "label": "none",
+        "map": true,
+        "children": "pin",
+        "attributes": {
+            "zoom": {
+                "type": "number",
+                "min": 3,
+                "max": 18,
+                "integer": true
+            }
+        }
+    },
+    "pin": {
+        "leaf": true,
+        "label": "required",
+        "parent": "map",
+        "attributes": {
+            "lat": {
+                "type": "number",
+                "required": true,
+                "min": -85,
+                "max": 85
+            },
+            "lon": {
+                "type": "number",
+                "required": true,
+                "min": -180,
+                "max": 180
+            }
+        }
+    },
+    "download": {
+        "leaf": true,
+        "label": "optional",
+        "attributes": {
+            "file": {
+                "type": "media",
+                "required": true,
+                "file": true
             }
         }
     },

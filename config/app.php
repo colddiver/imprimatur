@@ -181,6 +181,8 @@ return [
      */
     'Error' => [
         'errorLevel' => E_ALL,
+        // The public site's error pages use the theme; this one falls back to the plain page.
+        'exceptionRenderer' => App\Error\AppExceptionRenderer::class,
         'skipLog' => [],
         'log' => true,
         'trace' => true,

@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Map\StaticMap;
+use App\Site\Feed;
 use App\Site\SiteRenderer;
 use App\Site\SiteState;
 use Cake\Core\Configure;
@@ -13,7 +15,7 @@ use Throwable;
 
 /**
  * Renders the whole published site to static files after each publish:
- * DATA/cache/site/<path>/index.html, 404.html and sitemap.xml. nginx serves them directly on
+ * DATA/cache/site/<path>/index.html, 404.html, 50x.html and sitemap.xml. nginx serves them directly on
  * the public port and only falls back to PHP for what isn't there.
  *
  * The site is small, so every publish rebuilds everything into a fresh directory and then
@@ -27,6 +29,8 @@ class PageCacheService
         private readonly SiteRenderer $renderer = new SiteRenderer(),
     ) {
     }
+
+    private ?SettingsService $settingsService = null;
 
     /**
      * @return int Number of pages written.
@@ -49,8 +53,14 @@ class PageCacheService
                 }
                 file_put_contents($dir . '/index.html', $this->renderer->page($state, $node)->html);
                 $count++;
+                $siteUrl = rtrim((string)Configure::read('Imprimatur.siteUrl'), '/');
+                $feed = Feed::atom($state, $node, (string)$this->settings()->get('site_name'), $siteUrl);
+                if ($feed !== null) {
+                    file_put_contents($dir . '/feed.xml', $feed);
+                }
             }
             file_put_contents($build . '/404.html', $this->renderer->notFound($state));
+            file_put_contents($build . '/50x.html', $this->renderer->serverError($state));
             $sitemap = $this->sitemap($state);
             if ($sitemap !== null) {
                 file_put_contents($build . '/sitemap.xml', $sitemap);
@@ -70,6 +80,8 @@ class PageCacheService
                 $this->remove($old);
             }
         }
+        // Every map on the live site was just used; the images no page has shown for a week go.
+        (new StaticMap(dir: $this->root . '/maps'))->prune();
 
         return $count;
     }
@@ -86,6 +98,11 @@ class PageCacheService
         foreach (glob($this->root . '/site-*', GLOB_ONLYDIR) ?: [] as $dir) {
             $this->remove($dir);
         }
+    }
+
+    private function settings(): SettingsService
+    {
+        return $this->settingsService ??= new SettingsService();
     }
 
     private function sitemap(SiteState $state): ?string

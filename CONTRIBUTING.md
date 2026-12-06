@@ -55,8 +55,23 @@ composer cs-fix     # fix code style
 cd editor && npm test   # the editor's round trips: opening and saving a page never changes it
 ```
 
+`bin/check.sh` runs all of them without Docker: `composer check`, PHPUnit again on MariaDB
+(`IMPRIMATUR_MARIADB_TEST_URL`; `SKIP_MARIADB=1` where there is none) and the editor's tests.
+`git config core.hooksPath .githooks` makes it a pre-push hook, so a push that would fail stops
+before it leaves your machine (`--no-verify` skips it once).
+
+`bin/check.sh` runs all of these at once, plus the tests on MariaDB when you give it a test
+database (`MARIADB_TEST_URL=mysql://user:pass@host/imprimatur_test`, or once per clone
+`git config imprimatur.mariadbTestUrl …`). A pre-push hook runs it before every push; turn it on
+once per clone:
+
+```bash
+git config core.hooksPath .githooks
+```
+
 `bin/ci.sh <image-tag>` runs the whole CI with Docker: the checks on SQLite and MariaDB, the image
-build, and a smoke test of the built image.
+build, and a smoke test of the built image. It runs on every pull request
+(`.github/workflows/ci.yml`).
 
 ## Easy to get wrong
 

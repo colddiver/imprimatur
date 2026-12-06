@@ -1,0 +1,9 @@
+#!/bin/sh
+# Runs bin/check.sh before every push, so a failing check is seen before CI. Turn it on once per
+# clone: git config core.hooksPath .githooks
+# A docs-only push may skip it: SKIP_CHECKS=1 git push
+if [ "${SKIP_CHECKS:-}" = 1 ]; then
+    echo "pre-push: checks skipped (SKIP_CHECKS=1)"
+    exit 0
+fi
+exec "$(git rev-parse --show-toplevel)/bin/check.sh"

@@ -12,14 +12,14 @@ How AI agents (a content agent, a triage bot…) work on the site. They create c
 
 | Call | Body | Returns |
 |---|---|---|
-| `GET /site` | | Live pages (id, parent, path, title, slug, layout), menus, media, the theme's layouts and menus, the components, the prices payment buttons may use (`prices`, `payments_ready`) and the content rules |
+| `GET /site` | | Live pages (id, parent, path, title, slug, layout), menus, media, the theme's layouts (with what each is for, `layout_descriptions`) and menus, the components, the prices payment buttons may use (`prices`, `payments_ready`), the page patterns to start from (`patterns`: layout, sections, Markdown) and the content rules |
 | `GET /nodes/{id}` | | One live page with its Markdown |
 | `GET /changesets` | | This bot's changesets |
 | `POST /changesets` | `title`, `description` | `id`, `preview_url`, `review_url` |
 | `GET /changesets/{id}` | | Items, checks (errors block publishing), links |
 | `GET /changesets/{id}/nodes/{node}` | | A page as it is in the changeset |
-| `PUT /changesets/{id}/nodes/{node}` | any of `title`, `slug`, `body`, `excerpt`, `meta_description`, `layout`, `tags` | `node_id`, `revision_id`, `path`, `preview_url` |
-| `POST /changesets/{id}/nodes` | the same plus `parent_id`, `position` | as above, for a new page |
+| `PUT /changesets/{id}/nodes/{node}` | any of `title`, `slug`, `body`, `excerpt`, `meta_description`, `layout`, `tags`, `post_date` | `node_id`, `revision_id`, `path`, `preview_url` |
+| `POST /changesets/{id}/nodes` | the same plus `parent_id`, `position`, and `type`: `post` for a post (news, an article) | as above, for a new page |
 | `POST /changesets/{id}/moves` | `node_id`, `parent_id` (null for top level), `position` | |
 | `POST /changesets/{id}/deletes` | `node_id` | |
 | `PUT /changesets/{id}/menus/{name}` | `entries`: `[{label, node_id or url, children}]` | |
@@ -38,8 +38,9 @@ Errors an agent can fix come back as **422** with `error` and either `fields` (v
 `GET /site` returns them; in short:
 
 - Markdown (CommonMark + GFM). Raw HTML is escaped, not rendered.
-- Link pages by id: `[Pricing](page:12)`. Never by path; paths change.
+- Link pages by id: `[Pricing](page:12)`. Never by path; paths change. A section: `[Plans](page:12#plans-and-prices)`, the heading's text in lower case with dashes (`## Plans and prices`).
 - Images come from the media library: `![alt](media:app-home-screen)`. Every image needs alt text (in the Markdown or on the media).
+- A page of a kind with a pattern (an app or product page: `patterns.product`) starts from the pattern's Markdown, with every placeholder replaced, and keeps its sections in order; the checks warn when it drifts.
 - Components: `:::name[label]{attr="value"}` … `:::`, or one line `::name[label]{…}`. An outer component nesting others uses more colons (`::::cards` around `:::card`). `GET /site` lists each component's attributes.
 - No classes, ids or styles. The theme decides the look.
 - A contact form: `::contact-form[Send]{privacy="page:ID" subject=privacy}` (the label is the button's text; `privacy` is the privacy policy page and is required; `subject` is `general` or `privacy`, the one selected at first). At most one per page. It needs no other setup: messages go to Admin → Messages, the recipient's address is set by a person in Settings and never appears on the page. Don't write an email address next to it.

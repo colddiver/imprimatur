@@ -53,6 +53,9 @@ nbproject/*
 /webroot/js/admin/editor/
 /webroot/js/site/contact.js
 /webroot/js/site/contact.js.LEGAL.txt
+/webroot/js/site/map.js
+/webroot/js/site/map.css
+/webroot/js/site/map.js.LEGAL.txt
 # yarn
 yarn-debug.log
 yarn-error.log
@@ -61,6 +64,7 @@ yarn-error.log
 /data/
 /webroot/_cache
 /webroot/m
+/webroot/_map
 
 # Production values for compose.prod.yaml
 /.env

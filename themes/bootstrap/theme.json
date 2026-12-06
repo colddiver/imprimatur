@@ -1,12 +1,29 @@
 {
     "title": "Bootstrap",
-    "version": "1.4.0",
+    "version": "1.14.0",
     "description": "Responsive theme on Bootstrap 5.3.9 in Colddiver's deep-ocean colors, with Libre Franklin. Light and dark mode follow the system.",
-    "layouts": [
-        "default",
-        "landing",
-        "wide"
-    ],
+    "layouts": {
+        "default": {
+            "description": "A standard page: the title (with breadcrumbs under a parent page), then the text in the page's column, then the subpages as cards. For most pages: about, contact, policies, guides, articles.",
+            "template": "page"
+        },
+        "landing": {
+            "description": "A page that opens with a full-width hero instead of a title block: app and product pages, the home page. The hero carries the page's name; the rest of the content sits in a centered column below it.",
+            "template": "landing"
+        },
+        "manual": {
+            "description": "A guide in chapters (a user guide, a manual): the guide's pages beside the text, with this page's sections (its ## headings) under it, and links to the previous and next pages at the bottom. Give the guide's first page this layout and its chapters as subpages with the same layout.",
+            "template": "manual"
+        },
+        "article": {
+            "description": "A post (news, an article, a story): the title with its date and tags, the text at a reading width, and links to the newer and older posts at the bottom. The default for posts.",
+            "template": "article"
+        },
+        "wide": {
+            "description": "The whole width of the window, with the title block: for big tables, wide galleries and anything that needs room. Text runs the full width too, so keep it short.",
+            "template": "page"
+        }
+    },
     "menus": [
         "main",
         "footer"
@@ -17,5 +34,58 @@
         960,
         1600,
         2400
-    ]
+    ],
+    "colors": {
+        "accent": {
+            "label": "Accent",
+            "description": "Links, buttons, map pins and highlights.",
+            "default": "#0f64a9",
+            "contrast": "#ffffff",
+            "light": {
+                "--cd-ocean": "",
+                "--imp-accent": "",
+                "--imp-accent-rgb": "rgb",
+                "--bs-link-color": "",
+                "--bs-link-color-rgb": "rgb",
+                "--bs-link-hover-color": "darker 20",
+                "--bs-link-hover-color-rgb": "darker 20 rgb"
+            },
+            "dark": {
+                "--cd-ocean": "",
+                "--imp-accent": "readable #061526",
+                "--imp-accent-rgb": "readable #061526 rgb",
+                "--cd-highlight": "readable #061526",
+                "--bs-link-color": "lighter 25 readable #061526",
+                "--bs-link-color-rgb": "lighter 25 readable #061526 rgb",
+                "--bs-link-hover-color": "lighter 50 readable #061526",
+                "--bs-link-hover-color-rgb": "lighter 50 readable #061526 rgb"
+            }
+        },
+        "brand": {
+            "label": "Header and footer",
+            "description": "The header, the footer and dark heroes; their gradients run from it towards the accent.",
+            "default": "#02182f",
+            "contrast": "#ffffff",
+            "light": {
+                "--cd-abyss": "",
+                "--cd-deep": "lighter 4",
+                "--cd-current": "mix accent 70"
+            },
+            "dark": {
+                "--cd-abyss": "",
+                "--cd-deep": "lighter 4",
+                "--cd-current": "mix accent 70"
+            }
+        },
+        "ink": {
+            "label": "Headings",
+            "description": "Titles and headings, in light mode (dark mode keeps light headings).",
+            "default": "#0b1f33",
+            "contrast": "#ffffff",
+            "light": {
+                "--imp-ink": ""
+            },
+            "dark": {}
+        }
+    }
 }

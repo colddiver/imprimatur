@@ -1,6 +1,7 @@
 <?php
 /**
- * Standard page: readable text width.
+ * Standard page: title block, then a column of up to 1140px at the container's left edge;
+ * running text inside it stops at a readable line length (--imp-column-width, --imp-text-width).
  *
  * @var \App\View\AppView $this
  */

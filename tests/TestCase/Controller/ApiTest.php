@@ -101,6 +101,13 @@ class ApiTest extends ContentTestCase
         $this->assertFalse($body['payments_ready']);
         $this->assertFalse($body['payments_enabled'], 'off until an Admin turns them on in Settings');
         $this->assertNotEmpty(preg_grep('/::payment\[.*never write an amount/', $body['rules']), 'the rules say how to add a payment button');
+        // Page patterns to start from.
+        $this->assertSame('landing', $body['patterns']['product']['layout']);
+        $this->assertStringStartsWith(':::hero{icon=', $body['patterns']['product']['markdown']);
+        // The theme's layouts, with what each is for, so an agent can choose one.
+        $this->assertSame(['default', 'landing', 'manual', 'article', 'wide'], $body['theme']['layouts']);
+        $this->assertSame($body['theme']['layouts'], array_keys($body['theme']['layout_descriptions']));
+        $this->assertStringContainsString('hero', $body['theme']['layout_descriptions']['landing']);
 
         $this->api();
         $this->get('/api/nodes/' . $ids['app']);
@@ -167,6 +174,29 @@ class ApiTest extends ContentTestCase
         $this->post("/api/changesets/$cs/nodes", json_encode(['title' => 'X', 'slug' => 'Not A Slug']));
         $this->assertResponseCode(422);
         $this->assertArrayHasKey('slug', $this->body()['fields']);
+    }
+
+    public function testBotWritesAPost(): void
+    {
+        $ids = $this->publishBasicSite();
+        $this->api();
+        $this->post('/api/changesets', json_encode(['title' => 'News']));
+        $cs = (int)$this->body()['id'];
+
+        $post = ['type' => 'post', 'parent_id' => $ids['apps'], 'title' => 'Version 2', 'slug' => 'version-2',
+            'body' => 'Out now.', 'layout' => 'article', 'tags' => ['release'], 'meta_description' => 'Version 2'];
+        $this->api();
+        $this->post("/api/changesets/$cs/nodes", json_encode(['post_date' => '2 November'] + $post));
+        $this->assertResponseCode(422);
+        $this->assertStringContainsString('isn\'t a date and time', (string)$this->body()['error']);
+
+        $this->api();
+        $this->post("/api/changesets/$cs/nodes", json_encode(['post_date' => '2026-11-02 09:30:00'] + $post));
+        $this->assertResponseCode(201);
+        $id = (int)$this->body()['node_id'];
+        $this->api();
+        $this->get("/api/changesets/$cs/nodes/$id");
+        $this->assertSame(['post', '2026-11-02 09:30:00', ['release']], [$this->body()['type'], $this->body()['post_date'], $this->body()['tags']]);
     }
 
     public function testBotCannotTouchOtherChangesets(): void

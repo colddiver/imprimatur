@@ -10,6 +10,7 @@ use Cake\Datasource\EntityInterface;
 use Cake\Datasource\FactoryLocator;
 use Cake\I18n\DateTime;
 use Cake\ORM\Table;
+use DateTimeImmutable;
 
 /**
  * Everything that changes the site goes through a changeset: page content, the page tree,
@@ -133,6 +134,21 @@ class ChangesetService
                 $fields['og_media_asset_id'] = null;
             }
 
+            // A post always has a date: the one given, or the moment it was written.
+            if ($fields['post_date'] === '' || ($fields['post_date'] === null && $node->get('type') === 'post')) {
+                $fields['post_date'] = $node->get('type') === 'post' ? gmdate('Y-m-d H:i:s') : null;
+            } elseif ($fields['post_date'] !== null && !is_object($fields['post_date'])) {
+                $date = str_replace('T', ' ', trim((string)$fields['post_date']));
+                $date .= preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/', $date) ? ':00' : '';
+                $parsed = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $date);
+                if ($parsed === false || $parsed->format('Y-m-d H:i:s') !== $date) {
+                    throw new ChangesetException(sprintf(
+                        'The post date "%s" isn\'t a date and time like 2026-12-06 09:30:00 (UTC).',
+                        (string)$fields['post_date'],
+                    ));
+                }
+                $fields['post_date'] = $date;
+            }
             $revisions = $this->table('Revisions');
             $revision = $revisions->newEntity(
                 $fields + ['node_id' => $nodeId] + $author->fields(),

@@ -16,7 +16,13 @@ declare(strict_types=1);
  */
 namespace App\Controller;
 
+use App\Http\Door;
+use App\Site\SiteRenderer;
+use App\Site\SiteStateFactory;
+use App\Theme\ThemeRegistry;
+use Cake\Core\Configure;
 use Cake\Event\EventInterface;
+use Throwable;
 
 /**
  * Error Handling Controller
@@ -56,6 +62,27 @@ class ErrorController extends AppController
         parent::beforeRender($event);
 
         $this->viewBuilder()->setTemplatePath('Error');
+        if (!Configure::read('debug') && Door::fromRequest($this->request) === Door::Public) {
+            $this->useSiteTheme();
+        }
+    }
+
+    /**
+     * On the public site, an error page is the theme's (its templates/Error/ and layout/error.php,
+     * found before the app's by CakePHP's theme lookup), with the site's name, menus and look. If
+     * the site can't be loaded (the database is down), the app's plain error page is used instead:
+     * an error page must never fail. With debug on, CakePHP's developer page is kept.
+     */
+    private function useSiteTheme(): void
+    {
+        try {
+            $vars = (new SiteRenderer())->errorVars((new SiteStateFactory())->published());
+            $theme = ThemeRegistry::active();
+        } catch (Throwable) {
+            return;
+        }
+        $this->viewBuilder()->setTheme($theme->pluginName());
+        $this->set($vars);
     }
 
     /**

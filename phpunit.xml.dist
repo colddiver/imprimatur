@@ -11,6 +11,8 @@
         <!-- Tests never touch a developer's data directory. -->
         <env name="DATA_DIR" value="tmp/test-data" force="true"/>
         <env name="IMPRIMATUR_DOOR" value="" force="true"/>
+        <!-- No map tiles from the network in tests: maps are off unless a test gives a fetcher. -->
+        <env name="MAP_TILE_URL" value="none" force="true"/>
     </php>
 
     <!-- Add any additional test suites you want to run here -->

@@ -57,7 +57,12 @@
     --imp-accent-rgb: 15, 100, 169;
     --imp-ink: #0b1f33;
     --imp-surface: var(--cd-foam);
-    --imp-text-width: 44rem;
+    /* The page's column: header, text, tables, images, cards. 44rem on phones (where the window
+       is narrower anyway), from the tablet breakpoint the width of the landing page's cards. */
+    --imp-column-width: 44rem;
+    /* The longest line of running text (paragraphs, lists, quotations) on wide screens: about
+       100 characters. Tables, figures, callouts and cards use the whole column. */
+    --imp-text-width: 56rem;
     --imp-shadow: 0 1px 2px rgba(2, 24, 47, .06), 0 8px 24px rgba(2, 24, 47, .08);
 
     --bs-primary: var(--imp-accent);
@@ -77,6 +82,9 @@
     --bs-border-radius: .5rem;
     --bs-border-radius-lg: .875rem;
     --bs-border-color: #dbe3ea;
+}
+@media (min-width: 768px) {
+    :root { --imp-column-width: 1140px; }
 }
 
 [data-bs-theme="dark"] {
@@ -229,11 +237,116 @@ body {
     margin: 0;
 }
 .breadcrumb { font-size: .875rem; --bs-breadcrumb-margin-bottom: .75rem; }
+/* Landing layout: no title block, but a page with a parent keeps its trail, in a slim bar above
+   the hero, in the container like the header and the hero's own text. */
+.landing-breadcrumb { padding-top: .875rem; padding-bottom: .875rem; }
 
 .layout-default .page-head,
 .layout-default .content,
 .layout-default .subpages {
+    max-width: var(--imp-column-width);
+}
+/* Running text keeps a readable line length; the column is wider than it only from about 1200px. */
+.layout-default .content > :is(p, ul, ol, dl, blockquote) {
     max-width: var(--imp-text-width);
+}
+
+/* Manual layout: the contents beside the text from 992px, folded above it on phones. */
+.layout-manual .manual-body .content > :is(p, ul, ol, dl, blockquote) { max-width: var(--imp-text-width); }
+.layout-manual .content > :first-child { margin-top: 0; }
+.manual-menu { margin-bottom: 2rem; border: 1px solid var(--bs-border-color); border-radius: var(--bs-border-radius-lg); }
+.manual-menu > summary { padding: .75rem 1rem; font-weight: 600; cursor: pointer; }
+.manual-menu nav { padding: 0 1rem 1rem; }
+.manual-pages, .manual-sections { margin: 0; font-size: .9375rem; }
+.manual-pages li { margin: 0; }
+.manual-pages a, .manual-sections a {
+    display: block;
+    padding: .3rem .75rem;
+    border-left: 2px solid var(--bs-border-color);
+    color: var(--bs-secondary-color);
+    text-decoration: none;
+}
+.manual-pages a:hover, .manual-sections a:hover { color: var(--bs-link-color); border-left-color: var(--bs-link-color); }
+.manual-depth-1 > a { padding-left: 1.5rem; }
+.manual-depth-2 > a { padding-left: 2.25rem; }
+.manual-depth-3 > a { padding-left: 3rem; }
+.manual-current > a { color: var(--bs-emphasis-color); font-weight: 600; border-left-color: var(--bs-link-color); }
+.manual-sections { margin: .125rem 0 .5rem; font-size: .875rem; }
+.manual-sections a { padding-left: 1.75rem; border-left-style: dotted; }
+.manual-depth-1 .manual-sections a { padding-left: 2.5rem; }
+.manual-depth-2 .manual-sections a, .manual-depth-3 .manual-sections a { padding-left: 3.25rem; }
+@media (min-width: 992px) {
+    .manual-menu { position: sticky; top: 1.5rem; max-height: calc(100vh - 3rem); overflow-y: auto; border: 0; }
+    .manual-menu > summary { display: none; }
+    .manual-menu nav { padding: 0; }
+}
+.manual-pager { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 4rem; max-width: var(--imp-text-width); }
+.manual-pager a {
+    display: flex;
+    flex-direction: column;
+    gap: .125rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius-lg);
+    font-weight: 600;
+    text-decoration: none;
+}
+.manual-pager a:hover { border-color: var(--bs-link-color); }
+.manual-pager span { font-size: .8125rem; font-weight: 400; color: var(--bs-secondary-color); }
+.manual-pager span::before { content: "← "; }
+.manual-next { grid-column: 2; text-align: right; }
+.manual-next span::before { content: none; }
+.manual-next span::after { content: " →"; }
+/* A heading reached by its #anchor isn't flush against the window's top. */
+.content :is(h2, h3)[id] { scroll-margin-top: 1.5rem; }
+
+/* Article layout (posts): one reading column, about 75 characters a line; figures and tables
+   may use the column's full width. */
+.layout-article .article { max-width: 46rem; }
+.article-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem .625rem; margin: .875rem 0 0; color: var(--bs-secondary-color); font-size: .9375rem; }
+.article-meta .post-date { margin-right: .25rem; }
+.post-tag {
+    display: inline-block;
+    padding: .125rem .5rem;
+    border-radius: 2rem;
+    background: rgba(var(--imp-accent-rgb), .1);
+    color: var(--bs-emphasis-color);
+    font-size: .8125rem;
+    line-height: 1.5;
+}
+.article-pager { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 4rem; }
+.article-pager a {
+    display: flex;
+    flex-direction: column;
+    gap: .125rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius-lg);
+    font-weight: 600;
+    text-decoration: none;
+}
+.article-pager a:hover { border-color: var(--bs-link-color); }
+.article-pager span { font-size: .8125rem; font-weight: 400; color: var(--bs-secondary-color); }
+.article-pager span::before { content: "← "; }
+.article-older { grid-column: 2; text-align: right; }
+.article-older span::before { content: none; }
+.article-older span::after { content: " →"; }
+
+/* Posts list (posts): newest first, a thumbnail beside each when the post has an image. */
+.posts { display: grid; gap: 0; max-width: var(--imp-text-width); }
+.post-item { display: flex; gap: 1.25rem; padding: 1.5rem 0; border-top: 1px solid var(--bs-border-color); }
+.post-item:last-child { border-bottom: 1px solid var(--bs-border-color); }
+.post-thumb { flex: 0 0 auto; width: 9rem; }
+.post-thumb-image { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--bs-border-radius); }
+.post-text { min-width: 0; }
+.post-text .post-date { display: block; color: var(--bs-secondary-color); font-size: .875rem; }
+.content .post-title { margin: .25rem 0 .375rem; font-size: 1.25rem; }
+.post-title a { color: var(--bs-emphasis-color); text-decoration: none; }
+.post-title a:hover { color: var(--bs-link-color); text-decoration: underline; }
+.content .post-excerpt { margin: 0; color: var(--bs-body-color); }
+.content .post-tags { display: flex; flex-wrap: wrap; gap: .375rem; margin: .625rem 0 0; }
+@media (max-width: 575.98px) {
+    .post-thumb { width: 6rem; }
 }
 
 /* 4. Content ----------------------------------------------------------------------------- */
@@ -273,9 +386,14 @@ body {
     border-radius: var(--bs-border-radius);
 }
 .content pre code { padding: 0; background: none; }
+/* A table scrolls inside its own box (div.table-scroll, from the Markdown renderer) when its
+   columns don't fit, instead of pushing the whole page sideways on a phone. */
+.content .table-scroll {
+    margin: 2rem 0;
+    overflow-x: auto;
+}
 .content table {
     width: 100%;
-    margin: 2rem 0;
     border-collapse: collapse;
     font-size: .95rem;
 }
@@ -315,24 +433,32 @@ picture { display: contents; }
 .content img { max-width: 100%; height: auto; }
 
 /* 5. Components and layouts -------------------------------------------------------------- */
-/* Landing layout: text stays at reading width, heroes, cards and galleries go wider. The
-   list of subpages (outside .content, after it) is part of the text column too: the landing
-   layout has no container, so without this it would span the whole window. */
-.layout-landing .content > :not(:where(.hero, .cards, .gallery)),
+/* Landing layout: the hero spans the window; everything else (text, cards, galleries) sits in
+   one centered column, as wide as the default layout's. The list of subpages (outside .content,
+   after it) is part of the column too: the landing layout has no container, so without this it
+   would span the whole window. */
+.layout-landing .content > :not(:where(.hero)),
 .layout-landing .subpages {
-    max-width: var(--imp-text-width);
+    max-width: var(--imp-column-width);
     margin-left: auto;
     margin-right: auto;
     padding-left: 1rem;
     padding-right: 1rem;
 }
-.layout-landing .content > .cards,
-.layout-landing .content > .gallery {
-    max-width: 1140px;
-    margin-left: auto;
+/* Running text keeps a readable line length, flush with the column's left edge (the column is
+   centered, the paragraph isn't): the same left margin as the column, a narrower maximum. */
+.layout-landing .content > :is(p, ul, ol, dl, blockquote) {
+    max-width: min(calc(var(--imp-text-width) + 2rem), var(--imp-column-width));
+    margin-left: max(0px, calc((100% - var(--imp-column-width)) / 2));
     margin-right: auto;
-    padding-left: 1rem;
-    padding-right: 1rem;
+}
+/* Cards and galleries are grid rows: their columns add half a gutter inside the column's padding.
+   Taking it back lines the cards up with the headings and text above them (phones keep the inset). */
+@media (min-width: 768px) {
+    .layout-landing .content > :is(.cards, .gallery, .split) {
+        padding-left: max(0px, calc(1rem - var(--bs-gutter-x) * .5));
+        padding-right: max(0px, calc(1rem - var(--bs-gutter-x) * .5));
+    }
 }
 .layout-landing .content > .cards { margin-top: 2.5rem; margin-bottom: 3rem; }
 .layout-landing .subpages { margin-bottom: 3rem; }
@@ -369,6 +495,10 @@ picture { display: contents; }
     margin-bottom: 1.25rem;
 }
 .hero-text.text-center .hero-icon { margin-left: auto; margin-right: auto; }
+/* A centered hero (no image): its paragraphs are narrower than the column (36rem) and its payment
+   form is a flex row, so both need centering as blocks, not only their text. */
+.hero-text.text-center p { margin-left: auto; margin-right: auto; }
+.hero-text.text-center .payment form { justify-content: center; }
 @media (max-width: 575.98px) {
     .hero-icon { width: 80px; height: 80px; margin-bottom: 1rem; }
 }
@@ -468,3 +598,169 @@ picture { display: contents; }
 .contact-form { max-width: 40rem; }
 .contact-form-hp { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
 .contact-form fieldset { min-width: 0; }
+
+/* Lightbox (js/theme.js): one image full size over a dark backdrop, its caption below. */
+.lightbox-open { overflow: hidden; }
+.lightbox {
+    width: 100vw;
+    height: 100vh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #fff;
+}
+.lightbox::backdrop { background: rgba(2, 24, 47, .92); }
+.lightbox-figure {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    margin: 0;
+    padding: 3.5rem 4rem 3rem;
+}
+.lightbox-image {
+    max-width: 100%;
+    max-height: calc(100vh - 9rem);
+    object-fit: contain;
+    border-radius: var(--bs-border-radius);
+    box-shadow: 0 8px 40px rgba(0, 0, 0, .5);
+}
+.lightbox-caption { margin-top: .75rem; color: rgba(255, 255, 255, .85); font-size: .95rem; text-align: center; }
+.lightbox-caption:empty { display: none; }
+.lightbox-count { position: absolute; top: 1rem; left: 1.25rem; margin: 0; color: rgba(255, 255, 255, .75); font-size: .9rem; }
+.lightbox-button {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .12);
+    color: #fff;
+    font-size: 1.75rem;
+    line-height: 1;
+}
+.lightbox-button:hover { background: rgba(255, 255, 255, .24); }
+.lightbox-button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.lightbox-close { top: .75rem; right: .75rem; }
+.lightbox-prev { left: .75rem; top: 50%; transform: translateY(-50%); }
+.lightbox-next { right: .75rem; top: 50%; transform: translateY(-50%); }
+@media (max-width: 575.98px) {
+    .lightbox-figure { padding: 3.5rem .5rem 4.5rem; }
+    .lightbox-prev, .lightbox-next { top: auto; bottom: 1rem; transform: none; }
+}
+/* A figure that opens in the lightbox. */
+.lightbox-link { display: inline-block; cursor: zoom-in; }
+
+/* Thumbnails (gallery size=small): square crops around the image's focal point. */
+.gallery-thumbnails .gallery-image { width: 100%; aspect-ratio: 1; object-fit: cover; }
+
+/* Text beside an image (split). The text's first heading sits level with the image's top. */
+/* A tall image (a phone screenshot) keeps to most of a screen's height, centered in its half. */
+.split-image {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: min(75vh, 640px);
+    margin-inline: auto;
+}
+.split-text > :first-child { margin-top: 0; }
+.split-text > :last-child { margin-bottom: 0; }
+
+/* A file to download: a card with an icon, the title, and the file's type and size. */
+.download-card {
+    display: inline-flex;
+    align-items: center;
+    gap: 1rem;
+    max-width: 100%;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius-lg);
+    background: var(--bs-body-bg);
+    box-shadow: var(--imp-shadow);
+    color: var(--bs-body-color);
+    text-decoration: none;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+.download-card:hover { border-color: var(--imp-accent); }
+.download-icon { fill: var(--imp-accent); }
+.download-body { display: flex; flex-direction: column; min-width: 0; }
+.download-title { font-weight: 600; color: var(--bs-emphasis-color); overflow-wrap: anywhere; }
+.download-card:hover .download-title { color: var(--bs-link-hover-color); text-decoration: underline; }
+.download-meta { font-size: .875rem; color: var(--bs-secondary-color); }
+
+/* Embedded video (embed): a panel with a play button until the visitor clicks, then the player. */
+.embed-frame { border-radius: var(--bs-border-radius-lg); overflow: hidden; background: linear-gradient(160deg, var(--cd-abyss), var(--cd-current)); box-shadow: var(--imp-shadow); }
+.embed-frame iframe { border: 0; }
+.embed-start {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    padding: 1.5rem;
+    color: #fff;
+    text-align: center;
+    text-decoration: none;
+}
+.embed-start:hover, .embed-start:focus-visible { color: #fff; }
+.embed-start:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
+.embed-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* Over a poster, a gradient keeps the title readable. */
+.embed-has-poster::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(2, 24, 47, 0) 30%, rgba(2, 24, 47, .75) 100%); }
+.embed-play, .embed-text { position: relative; z-index: 1; }
+.embed-play {
+    display: grid;
+    place-items: center;
+    width: 4.5rem;
+    height: 4.5rem;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .92);
+    color: var(--cd-deep);
+    fill: currentColor;
+    transition: transform .15s ease;
+}
+.embed-play svg { margin-left: 4px; }
+.embed-start:hover .embed-play { transform: scale(1.06); }
+.embed-text { display: flex; flex-direction: column; gap: .25rem; }
+.embed-has-poster .embed-text { position: absolute; left: 1.25rem; right: 1.25rem; bottom: 1rem; text-align: left; }
+.embed-title { font-weight: 600; font-size: 1.15rem; text-shadow: 0 1px 8px rgba(0, 0, 0, .35); }
+.embed-note { font-size: .85rem; color: rgba(255, 255, 255, .8); }
+
+/* Map (map): the still image, replaced by the live map once in view; the places listed under it,
+   numbered like the pins. */
+.map-frame { position: relative; aspect-ratio: 1280 / 560; border-radius: var(--bs-border-radius-lg); overflow: hidden; box-shadow: var(--imp-shadow); background: #e8ecf0; }
+.map-image { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Taller on a phone, where the image's band would be too thin to explore; the same shape before
+   and after the live map arrives, so nothing below it moves. */
+@media (max-width: 767.98px) { .map-frame { aspect-ratio: 3 / 2; } }
+.map-caption { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: .5rem 1.5rem; margin-top: .625rem; font-size: .875rem; }
+.map-places { display: flex; flex-wrap: wrap; gap: .375rem 1.25rem; margin: 0; }
+.map-places li { display: inline-flex; align-items: center; gap: .375rem; fill: var(--bs-link-color); }
+.map-number {
+    display: inline-grid;
+    place-items: center;
+    width: 1.375rem;
+    height: 1.375rem;
+    border-radius: 50%;
+    background: var(--imp-accent, #0f64a9);
+    color: #fff;
+    font-weight: 700;
+    font-size: .75rem;
+}
+.map-credit { color: var(--bs-secondary-color); }
+.map-credit a { color: inherit; }
+/* On a phone, over a poster: a smaller button, the title alone, so they don't overlap. */
+@media (max-width: 575.98px) {
+    .embed-has-poster .embed-play { width: 3.25rem; height: 3.25rem; }
+    .embed-has-poster .embed-play svg { width: 24px; height: 24px; margin-left: 3px; }
+    .embed-has-poster .embed-note { display: none; }
+    .embed-has-poster .embed-text { bottom: .75rem; }
+    .embed-title { font-size: 1rem; }
+}

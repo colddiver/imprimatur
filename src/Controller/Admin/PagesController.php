@@ -6,6 +6,7 @@ namespace App\Controller\Admin;
 use App\Markdown\ComponentRegistry;
 use App\Payment\PriceCatalog;
 use App\Service\ChangesetException;
+use App\Site\PagePatterns;
 use App\Site\SiteState;
 use App\Site\SiteStateFactory;
 use App\Theme\ThemeRegistry;
@@ -54,7 +55,13 @@ class PagesController extends AdminController
             $fields = array_intersect_key($data, array_flip(['title', 'slug', 'body', 'excerpt', 'meta_description', 'layout']));
             if ($nodeId === null) {
                 $fields['parent_id'] = $data['parent_id'] ?? null;
-                $fields['type'] = 'page';
+                $fields['type'] = ($data['type'] ?? '') === 'post' ? 'post' : 'page';
+            }
+            $isPost = $nodeId === null ? $fields['type'] === 'post' : $state->node($nodeId)?->type === 'post';
+            if ($isPost) {
+                // The form's date and time are UTC, like every stored date.
+                $fields['post_date'] = trim((string)($data['post_date'] ?? ''));
+                $fields['tags'] = array_values(array_filter(array_map('trim', explode(',', (string)($data['tags'] ?? '')))));
             }
             $changeset = $this->workingChangeset($nodeId === null ? 'New page: ' . trim((string)($data['title'] ?? '')) : 'Edit pages');
             try {
@@ -72,11 +79,20 @@ class PagesController extends AdminController
         }
 
         $node = $nodeId === null ? null : $state->node($nodeId);
+        // A new page may start from a pattern: its Markdown and layout, to fill in.
+        $pattern = $node === null ? PagePatterns::get((string)$this->request->getQuery('pattern')) : null;
+        $this->set('pattern', $pattern === null ? null : (string)$this->request->getQuery('pattern'));
+        $newPost = $node === null && $this->request->getQuery('type') === 'post';
+        $articles = $newPost && in_array('article', ThemeRegistry::active()->layouts, true);
         $this->set('page', $node === null
-            ? ['id' => null, 'title' => '', 'slug' => '', 'body' => '', 'excerpt' => '', 'meta_description' => '', 'layout' => 'default',
-                'parent_id' => $this->request->getQuery('parent')]
+            ? ['id' => null, 'title' => '', 'slug' => '', 'body' => $pattern['markdown'] ?? '', 'excerpt' => '', 'meta_description' => '',
+                'layout' => $pattern['layout'] ?? ($articles ? 'article' : 'default'),
+                'parent_id' => $this->request->getQuery('parent'), 'type' => $newPost ? 'post' : 'page',
+                'post_date' => $newPost ? gmdate('Y-m-d H:i') : null, 'tags' => []]
             : ['id' => $node->id, 'title' => $node->title, 'slug' => $node->slug, 'body' => $node->body, 'excerpt' => $node->excerpt,
-                'meta_description' => $node->metaDescription, 'layout' => $node->layout, 'parent_id' => $node->parentId]);
+                'meta_description' => $node->metaDescription, 'layout' => $node->layout, 'parent_id' => $node->parentId,
+                'type' => $node->type, 'post_date' => $node->postDate !== null ? substr($node->postDate, 0, 16) : null,
+                'tags' => $node->tags]);
         $this->setFormVars($state, $nodeId);
 
         return null;
@@ -157,8 +173,9 @@ class PagesController extends AdminController
 
     private function setFormVars(SiteState $state, ?int $nodeId): void
     {
+        $this->set('patterns', array_map(fn(array $p): string => $p['title'], PagePatterns::PATTERNS));
         $this->set('parents', $this->parentOptions($state, $nodeId));
-        $this->set('layouts', ThemeRegistry::active()->layouts);
+        $this->set('layouts', ThemeRegistry::active()->layoutDescriptions());
         $this->set('components', ComponentRegistry::COMPONENTS);
         $this->set('path', $nodeId === null ? null : $state->path($nodeId));
         $this->set('pagesForLinks', array_map(

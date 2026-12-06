@@ -221,6 +221,7 @@ class SiteStateFactory
             (float)$version->get('focal_x'),
             (float)$version->get('focal_y'),
             $draft,
+            $version->get('size') === null ? null : (int)$version->get('size'),
         );
     }
 

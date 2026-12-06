@@ -59,6 +59,12 @@ services:
       # Optional: password reset by email.
       # SMTP_URL: smtp://<user>:<password>@<smtp host>:587?tls=true
       # MAIL_FROM: imprimatur@<SITE HOST>
+      # Optional: maps (the map component) use OpenStreetMap's tiles, in visitors' browsers and
+      # for the still image made at publish. Another tile server, with its credit, or
+      # none to turn maps off.
+      # MAP_TILE_URL: https://<tile server>/{z}/{x}/{y}.png
+      # MAP_ATTRIBUTION: <map data credit>
+      # MAP_ATTRIBUTION_URL: https://<credit page>
       # Optional: Telegram messages when a changeset is ready for review or published. The bot
       # comes from @BotFather; the chat id is yours (or a group's) after you message the bot.
       # TELEGRAM_BOT_TOKEN: <bot token>

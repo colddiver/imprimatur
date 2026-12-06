@@ -55,6 +55,54 @@ class BootstrapLayoutCssTest extends TestCase
         }
     }
 
+    /**
+     * The page's column (title, text, tables, figures, callouts, subpage cards) is as wide as the
+     * landing page's cards from the tablet breakpoint up, on the default and landing layouts: it
+     * was 44rem (704px), which left most of a desktop window empty (0.3.11). Phones keep 44rem,
+     * which is wider than their window anyway, so nothing changes there.
+     */
+    public function testDefaultAndLandingUseTheWideColumnFromTablets(): void
+    {
+        $css = (string)file_get_contents(ThemeRegistry::get('bootstrap')->path . 'webroot/css/theme.css');
+        $this->assertMatchesRegularExpression('/--imp-column-width\s*:\s*44rem/', $css);
+        $this->assertMatchesRegularExpression('/@media \(min-width: 768px\) \{\s*:root \{ --imp-column-width: 1140px; \}/', $css);
+
+        $rules = $this->rules();
+        $this->assertSame('var(--imp-column-width)', $this->maxWidth($rules['.layout-default .content'] ?? ''));
+        $this->assertSame('var(--imp-column-width)', $this->maxWidth($rules['.layout-default .page-head'] ?? ''));
+        $this->assertSame('var(--imp-column-width)', $this->maxWidth($rules['.layout-landing .content > :not(:where(.hero))'] ?? ''));
+        // Cards and galleries are in that same column now, not a wider one of their own.
+        $this->assertNull($this->maxWidth($rules['.layout-landing .content > .cards'] ?? ''));
+        // The wide layout stays unbounded.
+        $this->assertNull($this->maxWidth($rules['.layout-wide .content'] ?? ''));
+    }
+
+    /**
+     * Running text keeps a readable line length inside the wider column; tables, figures and
+     * callouts don't.
+     */
+    public function testRunningTextKeepsAReadableMeasure(): void
+    {
+        $rules = $this->rules();
+        foreach (['default', 'landing'] as $layout) {
+            foreach (['p', 'ul', 'ol', 'blockquote'] as $tag) {
+                $declarations = '';
+                foreach ($rules as $selector => $d) {
+                    if (preg_match('/^\.layout-' . $layout . ' \.content > :is\(([^)]*)\)$/', $selector, $m) && in_array($tag, array_map('trim', explode(',', $m[1])), true)) {
+                        $declarations .= $d;
+                    }
+                }
+                $this->assertStringContainsString('var(--imp-text-width)', (string)$this->maxWidth($declarations), "$layout $tag");
+            }
+        }
+        $this->assertMatchesRegularExpression('/--imp-text-width\s*:\s*56rem/', (string)file_get_contents(ThemeRegistry::get('bootstrap')->path . 'webroot/css/theme.css'));
+    }
+
+    public function testWideTablesScrollInsideTheColumn(): void
+    {
+        $this->assertMatchesRegularExpression('/overflow-x\s*:\s*auto/', $this->rules()['.content .table-scroll'] ?? '');
+    }
+
     public function testLandingSubpagesAreCenteredLikeTheText(): void
     {
         $rules = $this->rules();
@@ -84,6 +132,20 @@ class BootstrapLayoutCssTest extends TestCase
         $this->assertMatchesRegularExpression('/(^|;)\s*height\s*:\s*96px/', $declarations);
         $this->assertMatchesRegularExpression('/border-radius\s*:\s*22\.5%/', $declarations);
         $this->assertMatchesRegularExpression('/object-fit\s*:\s*cover/', $declarations);
+    }
+
+    /**
+     * A centered hero (no image) centers its paragraphs, which are narrower than the column, and
+     * its payment form, a flex row: they sat at the left of the centered title (the app pages).
+     */
+    public function testCenteredHeroCentersItsBlocks(): void
+    {
+        $rules = $this->rules();
+        $this->assertMatchesRegularExpression('/max-width\s*:\s*36rem/', $rules['.hero-text p'] ?? '');
+        $paragraphs = $rules['.hero-text.text-center p'] ?? '';
+        $this->assertMatchesRegularExpression('/margin-left\s*:\s*auto/', $paragraphs);
+        $this->assertMatchesRegularExpression('/margin-right\s*:\s*auto/', $paragraphs);
+        $this->assertMatchesRegularExpression('/justify-content\s*:\s*center/', $rules['.hero-text.text-center .payment form'] ?? '');
     }
 
     public function testDisabledButtonLooksAndActsDisabled(): void

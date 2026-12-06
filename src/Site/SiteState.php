@@ -144,6 +144,29 @@ final class SiteState
     }
 
     /**
+     * The visible posts under a page, newest first (by post date, then the newest node).
+     *
+     * @return list<\App\Site\SiteNode>
+     */
+    public function posts(?int $parentId): array
+    {
+        $posts = array_values(array_filter($this->children($parentId), fn(SiteNode $n): bool => $n->type === 'post'));
+        usort($posts, fn(SiteNode $a, SiteNode $b): int => [(string)$b->postDate, $b->id] <=> [(string)$a->postDate, $a->id]);
+
+        return $posts;
+    }
+
+    /**
+     * The visible pages under a page (or the root), in order: its children without the posts.
+     *
+     * @return list<\App\Site\SiteNode>
+     */
+    public function pages(?int $parentId): array
+    {
+        return array_values(array_filter($this->children($parentId), fn(SiteNode $n): bool => $n->type !== 'post'));
+    }
+
+    /**
      * All visible nodes, depth first in tree order.
      *
      * @return list<\App\Site\SiteNode>

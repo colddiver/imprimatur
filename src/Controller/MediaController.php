@@ -38,4 +38,20 @@ class MediaController extends AppController
             ? $response->withHeader('Content-Security-Policy', "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox")
             : $response;
     }
+
+    /**
+     * A map image, /_map/<sha256>.webp, from DATA/cache/maps (App\Map\StaticMap).
+     */
+    public function map(string $file): Response
+    {
+        $path = DATA . 'cache' . DS . 'maps' . DS . $file;
+        if (!preg_match('/^[0-9a-f]{64}\.webp$/', $file) || !is_file($path)) {
+            throw new NotFoundException();
+        }
+
+        return $this->response
+            ->withFile($path)
+            ->withType('image/webp')
+            ->withHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    }
 }

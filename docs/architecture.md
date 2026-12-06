@@ -95,7 +95,9 @@ history is always there.
 - Parser: `league/commonmark` with GFM (tables, task lists, strikethrough, autolinks), heading
   anchors, and **raw HTML disabled**. Unsafe link schemes such as `javascript:` are refused.
 - Internal links point to pages, not paths: `[Pricing](page:12)`. The renderer turns them into the
-  current path, so moving a page never breaks a link.
+  current path, so moving a page never breaks a link. `##` and `###` headings get an id from their
+  text (`## Plans and prices` → `plans-and-prices`; a repeat gets `-2`), so `[Plans](page:12#plans-and-prices)`
+  links to a section, and themes can list a page's sections.
 - Images point to media assets: `![Home screen](media:app-home-screen)`. The renderer uses the
   published version on the live site and the changeset's version in preview, so **uploading a new
   version of an image updates every page that uses it** once the changeset is published.
@@ -123,14 +125,27 @@ in the core, plus a template in each theme:
 | Component | Use |
 |---|---|
 | `hero` | Page header with an image and a call to action, optionally an app icon above the title |
-| `gallery` | Screenshots, with a lightbox |
+| `gallery` | Screenshots and photos in a grid, or as thumbnails (`size=small`); each opens full size in a lightbox, as do big images in the text |
 | `cards` / `card` | Feature lists |
+| `split` | Text beside an image, the image left or right (`side`) |
 | `callout` | Note, tip, warning |
 | `button` | A link styled as a button, or with `disabled` a greyed-out "Coming soon" button |
 | `tabs`, `accordion` | Tabbed and collapsible sections |
 | `video` | Self-hosted video from the media library |
+| `download` | A file from the media library (a PDF…) as a card with its type and size |
+| `embed` | A YouTube or Vimeo video, loaded only when the visitor clicks (see below) |
+| `map` / `pin` | Places (`lat`, `lon`, a label each) on a live map (Leaflet, OpenStreetMap), a still image until it loads |
 | `contact-form` | The contact form, at most one per page |
 | `payment` | A payment button through Stripe Checkout |
+
+**Page patterns** (`App\Site\PagePatterns`) give a kind of page a fixed structure, as data: its
+layout, its `##` sections in order (which are required, what each holds) and a Markdown skeleton.
+The first is the app or product page: a hero with the app icon, then Features (cards), Screenshots
+(a gallery, optional), Requirements (a list) and Privacy (a link to the policy page). Agents start
+from the skeleton (`patterns` in `GET /api/site`); in Admin, a new page can "start from" it. Pages
+don't record a pattern: one recognises its pages by how they open (a hero with an icon), and the
+checks before publishing warn where such a page drifts from it (a missing or extra section, the
+wrong order, a section without what it should hold, another layout).
 
 ## Media
 
@@ -238,21 +253,37 @@ A theme is one folder, `themes/<name>/`:
 
 | Part | Holds |
 |---|---|
-| `theme.json` | Name, version, the layouts it offers (at least `default`, `landing`, `wide`), the image widths its templates use, menu locations |
-| `templates/layout/` | The page shells: header, navigation, footer, and where the content goes |
+| `theme.json` | Name, version, the layouts it offers (at least `default`, `landing`, `wide`), each with what it is for (shown in the page editor and to agents) and the view template that arranges it, the image widths its templates use, menu locations, and the colours an Admin may change (`colors`) |
+| `templates/layout/` | The page shells: header, navigation, footer, and where the content goes; `error.php` for error pages |
 | `templates/element/components/` | One template per component. A template receives data (resolved image URLs and sizes, alt text, page links, attributes), never pre-built markup, so it decides all of the HTML. |
 | `templates/element/` | Shared parts: the document shell, header, footer, images, the preview banner |
-| `templates/Site/` | The page and 404 views the layouts wrap |
+| `templates/Site/` | The view templates the layouts wrap: one per kind of page (`page`, `landing`…, named in `theme.json`), and the 404 |
+| `templates/Error/` | `error400.php` and `error500.php`: the public site's error pages, found before the app's by CakePHP's theme lookup |
 | `webroot/` | CSS (starting from design tokens as CSS custom properties), icons, the small JS a theme needs |
 
+A theme follows CakePHP's conventions: it is a theme plugin, so its templates override the app's;
+a page is a view template (`templates/Site/`) inside a layout (`templates/layout/`), assembled from
+elements; and templates use CakePHP helpers: the app's `ImageHelper` for responsive images, and
+CakePHP's `BreadcrumbsHelper` and `HtmlHelper`.
+
 The core renders Markdown to plain semantic HTML and calls the theme's template for each component
-and layout. Plain elements are styled through element selectors under one wrapper class
+and layout. Besides the content, a page's view template gets `toc` (its `##` and `###` headings
+outside components, with their ids) and `guide`: when the page sits in a line of pages with its
+layout, the top one's pages in reading order and the pages before and after this one. The bundled
+theme's `manual` layout shows both. Plain elements are styled through element selectors under one wrapper class
 (`.content`), so no class ever appears in the content.
 
 - **A theme contract test** renders a fixture site that uses every component and layout with each
   theme, and fails if a template is missing. A theme is complete or it doesn't build.
 - **Design tokens first.** Most look changes (colors, fonts, spacing, radius, light and dark mode)
   are edits to CSS custom properties. A deeper redesign changes templates. Neither touches content.
+- **A few colours an Admin may change** (Settings → Colours): a theme declares them in
+  `theme.json` (`colors`: label, default, the colour it must read against, and the CSS variables
+  each one drives in light and dark mode, through steps such as `darker 20`, `mix accent 70` or
+  `readable #061526`). `App\Theme\ThemeColors` computes the variables, the `ThemeHelper` writes
+  them in a `<style>` after the theme's stylesheet, and a colour that reads below 4.5:1 is
+  refused. Only changed colours are written, so an untouched theme renders as before. The
+  bundled theme offers the accent (links, buttons, pins), the header and footer, and the headings.
 - **Images adapt to the theme.** Content says which image; the theme says at which widths and how
   to crop it, from the stored focal point. Variants are generated for every theme's widths, so
   switching or previewing a theme never meets a missing image.
@@ -275,6 +306,40 @@ Its JS is loaded only on pages with a component that needs it.
   tokens, `prefers-reduced-motion` respected, alt text required, keyboard-usable widgets.
 - **Basics:** clean URLs from the page tree (`/apps/example-app/`), `sitemap.xml`, canonical URLs,
   Open Graph and meta description per page, a 404 page, and 301 redirects from old paths.
+- **Posts** (news, articles, stories) are nodes of type `post` under the page that lists them,
+  written and published through changesets like a page, with a date (UTC; the moment it was
+  written when none is given) and tags. They aren't subpages: the parent's subpage list, the
+  manual's chapters and the breadcrumbs' siblings leave them out. The `posts` component lists
+  them newest first, by default those of the page it is on (`from` another page, at most `limit`,
+  one `tag`), with date, excerpt, tags and the Open Graph image as a thumbnail. The bundled
+  theme's `article` layout shows a post's date and tags and links to the newer and older one.
+  A page with posts gets an Atom feed at `<page path>feed.xml` (the newest 20, with excerpts),
+  written at publish beside its `index.html` and linked from the page and its posts; it needs
+  `SITE_URL`.
+- **Error pages look like the site:** on the public door, the `ErrorController` renders CakePHP's
+  error templates with the active theme (with debug off), so a 404 or a 500 has the site's header,
+  footer and colors. If the site can't be loaded, the app's plain page is used: an error page never
+  fails. Each publish also writes the theme's 500 page to `50x.html`, which nginx serves when PHP
+  doesn't answer.
+- **Other sites, only where a component needs them.** A page loads the site's own files, except:
+  - A `map` is live: the visitor's browser loads tiles from `MAP_TILE_URL` (OpenStreetMap's by
+    default) when the map comes into view, so a page with a map tells the tile server the
+    visitor's address; a privacy policy should say so. Before that, it is a still image made by
+    the server when a page is rendered
+    (`App\Map\StaticMap`): the zoom that fits the pins (or the one given), the tiles around them
+    from `MAP_TILE_URL`, fetched once, the pins drawn on top, numbered when there are several.
+    The image is kept in `DATA/cache/maps`, named by a hash of the pins, zoom and tile server, and
+    served at `/_map/<hash>.webp`. The places are listed under it, each linked to OpenStreetMap,
+    with the map data's credit. The theme's script turns it into the live map once it is in view
+    (Leaflet, bundled into the app's `/js/site/map.js` and `map.css`, loaded only on pages with a
+    map); without JavaScript the image and the links remain. If a tile can't be had at
+    render, there's no half map: the page lists the links alone, and the preview warns.
+    `MAP_TILE_URL=none` turns maps off. Each render marks the images it uses; after every page
+    cache rebuild, images no page has used for a week are deleted.
+  - `embed` accepts only a YouTube or Vimeo address (`App\Markdown\VideoUrl`), never embed code.
+    Until the visitor clicks, the page shows the title over a poster from the media library (or a
+    plain panel); the click replaces it with the player, from youtube-nocookie.com or Vimeo with
+    "do not track". Without JavaScript the panel is a link to the video's page.
 - **Budget:** under 100 KB of HTML, CSS and JS per page (compressed, images excluded).
 
 ## Contact form
@@ -348,7 +413,7 @@ authentication and migrations to assemble and secure by hand.
 | `src/Service`, `src/Site`, `src/Payment`, `src/Contact`… | Business logic: changesets, checks, publishing, media, rendering, the page cache, payments | Controllers and commands call these, never several tables directly. Publishing lives in exactly one place. |
 | `src/Markdown` | The `league/commonmark` setup and the component extensions | No database access; components get resolved data passed in. |
 | `src/Controller`, `src/Controller/Admin`, `src/Controller/Api` | One namespace per door | Thin: read the request, call a service, render. |
-| `templates/` | Admin and error views. The public site's views come from the active theme. | No logic beyond display. |
+| `templates/` | Admin views, and the plain error page used on the admin door and as the fallback. The public site's views, its error pages included, come from the active theme. | No logic beyond display. |
 | `src/Command` | CLI: setup link, cache rebuild, backups, scheduler, WordPress import | Same services as the web side. |
 | `tests/` | PHPUnit, organised like `src/` | Every bug fix comes with a test. |
 
@@ -403,7 +468,5 @@ like any other changeset.
 
 ## Not built yet
 
-- **Blog posts:** a post is a node of type `post` with a date and tags, written and published
-  through changesets like a page. To add: list pages with pagination, tag pages and a feed. No
-  comments.
+- **More for posts:** pagination of a long list, a page per tag. No comments.
 - **Selling things** (a `buy` component with delivery of what was bought).

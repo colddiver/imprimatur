@@ -3,8 +3,11 @@ declare(strict_types=1);
 
 namespace App\Markdown;
 
+use App\Map\StaticMap;
 use App\Payment\Prices;
+use App\Site\SiteNode;
 use App\Site\SiteState;
+use Cake\Core\Configure;
 
 /**
  * Everything rendering needs besides the Markdown: the site state that links and media resolve
@@ -12,6 +15,14 @@ use App\Site\SiteState;
  */
 final class RenderContext
 {
+    /**
+     * The page's section headings (## and ###, outside components) in order, each with the id
+     * the renderer gave it: a theme's table of contents.
+     *
+     * @var list<array{level: int, id: string, text: string}>
+     */
+    public array $headings = [];
+
     /**
      * @param string $linkBase Prefix for page links: '' on the live site, '/admin/preview/<id>' in a preview.
      */
@@ -22,7 +33,106 @@ final class RenderContext
         public readonly string $linkBase = '',
         public readonly Diagnostics $diagnostics = new Diagnostics(),
         private ?Prices $prices = null,
+        private ?StaticMap $maps = null,
+        public readonly ?int $nodeId = null,
     ) {
+    }
+
+    /**
+     * A `page:<id>` reference to a page on the site, as its id; null with an error otherwise.
+     */
+    public function resolvePage(string $ref): ?int
+    {
+        if (!preg_match('/^page:(\d+)$/', $ref, $m)) {
+            $this->diagnostics->error(sprintf('"%s" isn\'t a page: write page:<id>.', $ref));
+
+            return null;
+        }
+        if ($this->state->path((int)$m[1]) === null) {
+            $this->diagnostics->error(sprintf('Page %d isn\'t on the site (or isn\'t visible).', (int)$m[1]));
+
+            return null;
+        }
+
+        return (int)$m[1];
+    }
+
+    /**
+     * The posts a `posts` component lists: under $pageId (by default the page being rendered),
+     * newest first, only those tagged $tag when given, at most $limit.
+     *
+     * @return list<array{title: string, url: string, date: string|null, excerpt: string|null, tags: list<string>, image: array<string, mixed>|null}>
+     */
+    public function posts(?int $pageId, ?int $limit, ?string $tag): array
+    {
+        $parent = $pageId ?? $this->nodeId;
+        if ($parent === null) {
+            return [];
+        }
+        $posts = $this->state->posts($parent);
+        if ($tag !== null && $tag !== '') {
+            $wanted = mb_strtolower($tag);
+            $posts = array_values(array_filter(
+                $posts,
+                fn(SiteNode $p): bool => in_array($wanted, array_map('mb_strtolower', $p->tags), true),
+            ));
+        }
+        if ($posts === []) {
+            $this->diagnostics->warning('Posts: no posts to list yet; the list stays empty until one is published.');
+        }
+
+        return array_map(function (SiteNode $post): array {
+            $media = $post->ogMediaAssetId === null ? null : $this->state->mediaById($post->ogMediaAssetId);
+            $excerpt = $post->excerpt ?? $post->metaDescription;
+
+            return [
+                'title' => $post->title,
+                'url' => $this->linkBase . $this->state->path($post->id),
+                'date' => $post->postDate,
+                // Not when it only repeats the title.
+                'excerpt' => $excerpt !== null && mb_strtolower($excerpt) !== mb_strtolower($post->title) ? $excerpt : null,
+                'tags' => $post->tags,
+                'image' => $media !== null && $media->isImage() ? ['inline' => true, 'alt' => ''] + $this->mediaUrls->data($media) : null,
+            ];
+        }, array_slice($posts, 0, $limit ?? count($posts)));
+    }
+
+    /**
+     * What a theme needs to show a map: the still image (made from map tiles on first use), the
+     * view (middle and zoom), each pin with its link on OpenStreetMap, and what the live map
+     * needs (tile server, credit, script). Without an image (maps off, or the tile server didn't
+     * answer, with a warning) the theme shows the links alone.
+     *
+     * @param non-empty-list<array{lat: float, lon: float, label: string}> $pins
+     * @return array<string, mixed>
+     */
+    public function staticMap(array $pins, ?int $zoom): array
+    {
+        $this->maps ??= new StaticMap();
+        $view = StaticMap::view($pins, $zoom);
+        $image = $this->maps->image($pins, $view);
+        if ($image === null && $this->maps->enabled()) {
+            $this->diagnostics->warning(
+                'Map: the map image couldn\'t be made (the tile server didn\'t answer); the page lists links to the places instead.',
+            );
+        }
+        $pinZoom = max($view['zoom'], 15);
+
+        return [
+            'image' => $image,
+            'width' => StaticMap::WIDTH,
+            'height' => StaticMap::HEIGHT,
+            'center' => [$view['lat'], $view['lon']],
+            'zoom' => $view['zoom'],
+            'pins' => array_map(fn(array $pin): array => $pin + ['link' => StaticMap::link($pin['lat'], $pin['lon'], $pinZoom)], $pins),
+            'live' => $this->maps->enabled() ? [
+                'tiles' => $this->maps->tileUrl(),
+                'script' => '/js/site/map.js',
+                'style' => '/js/site/map.css',
+            ] : null,
+            'attribution' => (string)Configure::read('Imprimatur.mapAttribution'),
+            'attributionUrl' => (string)Configure::read('Imprimatur.mapAttributionUrl'),
+        ];
     }
 
     /**

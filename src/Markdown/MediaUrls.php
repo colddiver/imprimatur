@@ -58,6 +58,8 @@ final class MediaUrls
             'focalX' => $media->focalX,
             'focalY' => $media->focalY,
             'mime' => $media->mimeType,
+            'extension' => $media->extension,
+            'bytes' => $media->bytes,
             'isImage' => $media->isImage(),
             'draft' => $media->draft,
         ];

@@ -36,7 +36,10 @@ class MarkdownRendererTest extends TestCase
 
         return new SiteState(
             [1 => $node(1, 'home'), 2 => $node(2, 'apps'), 3 => $node(3, 'example-app', 2)],
-            ['shot' => new SiteMedia(1, 'shot', 9, str_repeat('a', 64), 'png', 'image/png', 1000, 500, 'Shot', null, 0.5, 0.5, false)],
+            [
+                'shot' => new SiteMedia(1, 'shot', 9, str_repeat('a', 64), 'png', 'image/png', 1000, 500, 'Shot', null, 0.5, 0.5, false),
+                'manual' => new SiteMedia(2, 'manual', 10, str_repeat('b', 64), 'pdf', 'application/pdf', null, null, null, null, 0.5, 0.5, false, 2400000),
+            ],
             [],
         );
     }
@@ -44,7 +47,7 @@ class MarkdownRendererTest extends TestCase
     /**
      * @return array{0: string, 1: list<array{level: string, message: string}>}
      */
-    private function render(string $markdown, string $linkBase = ''): array
+    private function render(string $markdown, string $linkBase = '', ?RenderContext &$out = null): array
     {
         $components = new class implements ComponentRendererInterface {
             public function component(string $name, array $data): string
@@ -61,6 +64,7 @@ class MarkdownRendererTest extends TestCase
         };
         $context = new RenderContext($this->state(), $components, linkBase: $linkBase);
         $html = (new MarkdownRenderer())->render($markdown, $context);
+        $out = $context;
 
         return [$html, $context->diagnostics->all()];
     }
@@ -71,6 +75,16 @@ class MarkdownRendererTest extends TestCase
         $this->assertStringNotContainsString('<script>', $html);
         $this->assertStringNotContainsString('<img', $html);
         $this->assertStringContainsString('&lt;script&gt;', $html);
+    }
+
+    /**
+     * A table comes in a box the theme can scroll: a table with many columns used to push the
+     * whole page sideways on a phone.
+     */
+    public function testTablesAreWrappedInAScrollBox(): void
+    {
+        [$html] = $this->render("| A | B |\n| --- | --- |\n| 1 | 2 |");
+        $this->assertMatchesRegularExpression('#^<div class="table-scroll"><table>.*</table></div>$#s', trim($html));
     }
 
     public function testUnsafeLinksAreDropped(): void
@@ -143,6 +157,80 @@ class MarkdownRendererTest extends TestCase
 
         [, $d6] = $this->render('::callout');
         $this->assertStringContainsString('three (:::name', $d6[0]['message']);
+    }
+
+    /**
+     * A download takes any file; a split's image, like every other image attribute, only an image.
+     */
+    public function testFileAttributesTakeAnyFileImageAttributesOnlyImages(): void
+    {
+        [$html, $d1] = $this->render('::download[The manual]{file="media:manual"}');
+        $this->assertSame([], $d1);
+        $this->assertStringContainsString('<x-download label="The manual"', $html);
+        $this->assertStringContainsString('&quot;extension&quot;:&quot;pdf&quot;', $html);
+        $this->assertStringContainsString('&quot;bytes&quot;:2400000', $html);
+
+        [, $d2] = $this->render(":::split{image=\"media:manual\"}\nText.\n:::");
+        $this->assertStringContainsString('Media "manual" is not an image.', $d2[0]['message']);
+
+        [, $d3] = $this->render(":::split\nText.\n:::");
+        $this->assertStringContainsString('needs the attribute "image"', $d3[0]['message']);
+
+        [, $d4] = $this->render('::download[Nothing]');
+        $this->assertStringContainsString('needs the attribute "file"', $d4[0]['message']);
+    }
+
+    public function testEmbedTakesOnlyYouTubeAndVimeo(): void
+    {
+        [$html, $d1] = $this->render('::embed[Launch day]{url="https://youtu.be/dQw4w9WgXcQ"}');
+        $this->assertSame([], $d1);
+        $this->assertStringContainsString('youtube-nocookie.com\\/embed\\/dQw4w9WgXcQ', html_entity_decode($html));
+
+        [, $d2] = $this->render('::embed{url="https://video.example.com/v/1"}');
+        $this->assertStringContainsString('url="https://video.example.com/v/1" is not a YouTube or Vimeo address', $d2[0]['message']);
+    }
+
+    public function testMapNeedsPlacesWithinRange(): void
+    {
+        [$html, $d1] = $this->render(":::map{zoom=12}\n::pin[Harbour]{lat=45.5 lon=-73.6}\n::pin[Marina]{lat=45.52 lon=-73.55}\n:::");
+        $this->assertSame([], $d1);
+        $this->assertStringContainsString('children="pin:Harbour|pin:Marina"', $html);
+
+        [, $d2] = $this->render(":::map\n::pin[North]{lat=95 lon=-73.6}\n:::");
+        $this->assertStringContainsString('lat="95" is not a number from -85 to 85', $d2[0]['message']);
+        $this->assertStringContainsString('needs at least one place', $d2[1]['message']);
+
+        [, $d3] = $this->render(":::map{zoom=12.5}\n::pin[Harbour]{lat=45.5 lon=-73.6}\n:::");
+        $this->assertStringContainsString('zoom="12.5" is not a whole number from 3 to 18', $d3[0]['message']);
+
+        [, $d4] = $this->render(":::map\n::pin{lat=45.5 lon=-73.6}\n:::");
+        $this->assertStringContainsString('needs a label', $d4[0]['message']);
+
+        [, $d5] = $this->render('::pin[Harbour]{lat=45.5 lon=-73.6}');
+        $this->assertStringContainsString('must be inside "map"', $d5[0]['message']);
+    }
+
+    public function testSectionHeadingsGetIdsForLinksAndContents(): void
+    {
+        $context = null;
+        $markdown = "## Plans and prices\n\n### Été 2026\n\n## Plans and prices\n\n## Content\n\n#### Small\n\n"
+            . ":::callout\n## Inside a callout\n:::\n\n## \n";
+        [$html] = $this->render($markdown, '', $context);
+        $this->assertStringContainsString('<h2 id="plans-and-prices">Plans and prices</h2>', $html);
+        $this->assertStringContainsString('<h3 id="ete-2026">Été 2026</h3>', $html);
+        // A repeat is numbered; a theme's own id (#content) is never taken.
+        $this->assertStringContainsString('<h2 id="plans-and-prices-2">', $html);
+        $this->assertStringContainsString('<h2 id="content-section">Content</h2>', $html);
+        $this->assertStringContainsString('<h4>Small</h4>', $html);
+        // In a component: an id for links, but not in the page's contents.
+        $this->assertStringContainsString('<h2 id="inside-a-callout">', $html);
+        $this->assertNotNull($context);
+        $this->assertSame([
+            ['level' => 2, 'id' => 'plans-and-prices', 'text' => 'Plans and prices'],
+            ['level' => 3, 'id' => 'ete-2026', 'text' => 'Été 2026'],
+            ['level' => 2, 'id' => 'plans-and-prices-2', 'text' => 'Plans and prices'],
+            ['level' => 2, 'id' => 'content-section', 'text' => 'Content'],
+        ], $context->headings);
     }
 
     public function testDisabledButtonNeedsNoHref(): void

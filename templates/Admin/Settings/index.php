@@ -9,6 +9,8 @@
  * @var bool $mailEnabled
  * @var bool $telegramEnabled
  * @var bool $stripeConfigured
+ * @var array<string, string> $colors The active theme's colours: chosen, or its defaults.
+ * @var array<string, array{label: string, description: string, default: string, contrast: string}> $colorSpecs
  */
 $this->assign('title', 'Settings');
 ?>
@@ -46,6 +48,28 @@ $this->assign('title', 'Settings');
 <?php endforeach; ?>
         <div class="form-text">Switching rebuilds every page. Content isn't touched.</div>
     </fieldset>
+<?php if ($colorSpecs) : ?>
+
+    <fieldset class="mb-3" id="colors">
+        <legend class="form-label fs-6">Colours <small class="text-body-secondary">(<?= h($themes[$activeTheme]->title) ?> theme)</small></legend>
+<?php foreach ($colorSpecs as $key => $spec) : ?>
+        <div class="d-flex align-items-start gap-3 mb-2">
+            <input class="form-control form-control-color flex-shrink-0" type="color" id="color_<?= h($key) ?>" name="color_<?= h($key) ?>" value="<?= h($colors[$key]) ?>" aria-describedby="color_<?= h($key) ?>_help">
+            <div>
+                <label class="form-label mb-0" for="color_<?= h($key) ?>"><?= h($spec['label']) ?></label>
+                <div class="form-text mt-0" id="color_<?= h($key) ?>_help"><?= h($spec['description']) ?></div>
+<?php if ($colors[$key] !== $spec['default']) : ?>
+                <div class="form-check small">
+                    <input class="form-check-input" type="checkbox" id="color_<?= h($key) ?>_reset" name="color_<?= h($key) ?>_reset" value="1">
+                    <label class="form-check-label" for="color_<?= h($key) ?>_reset">Back to the theme's (<?= h($spec['default']) ?>)</label>
+                </div>
+<?php endif; ?>
+            </div>
+        </div>
+<?php endforeach; ?>
+        <div class="form-text">Each must stay readable: at least 4.5:1 against white (white text on buttons and the header, links on the page). Dark mode adjusts them. Saving rebuilds every page.</div>
+    </fieldset>
+<?php endif; ?>
 
     <div class="form-check mb-3">
         <input class="form-check-input" type="checkbox" id="publish_by_other" name="publish_by_other" value="1"<?= $settings['publish_by_other'] === '1' ? ' checked' : '' ?>>

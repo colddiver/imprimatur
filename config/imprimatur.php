@@ -43,6 +43,14 @@ return [
             'from' => env('MAIL_FROM', ''),
         ],
 
+        // Maps (the map component): the tile server a map's still image is made from at publish
+        // and the live map loads from in the visitor's browser,
+        // as an address with {z}, {x} and {y}, and the credit its data needs, shown under every
+        // map. MAP_TILE_URL=none turns maps off (they become links to the places). Empty means the defaults.
+        'mapTileUrl' => env('MAP_TILE_URL') ?: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        'mapAttribution' => env('MAP_ATTRIBUTION') ?: '© OpenStreetMap contributors',
+        'mapAttributionUrl' => env('MAP_ATTRIBUTION_URL') ?: 'https://www.openstreetmap.org/copyright',
+
         // Telegram notifications (changeset ready for review, published): a bot token from
         // @BotFather and the chat (a person, group or channel) it writes to. Off when unset.
         'telegram' => [

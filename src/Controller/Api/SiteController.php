@@ -5,6 +5,7 @@ namespace App\Controller\Api;
 
 use App\Markdown\ComponentRegistry;
 use App\Payment\Prices;
+use App\Site\PagePatterns;
 use App\Site\SiteNode;
 use App\Site\SiteStateFactory;
 use App\Theme\ThemeRegistry;
@@ -35,6 +36,7 @@ class SiteController extends ApiController
                 'path' => $state->path($node->id),
                 'layout' => $node->layout,
                 'type' => $node->type,
+                'post_date' => $node->postDate,
             ], $state->visibleNodes()),
             'menus' => $state->allMenus(),
             'media' => array_values(array_map(fn($media): array => [
@@ -45,16 +47,30 @@ class SiteController extends ApiController
                 'alt' => $media->alt,
                 'caption' => $media->caption,
             ], $state->allMedia())),
-            'theme' => ['name' => $theme->folder, 'layouts' => $theme->layouts, 'menus' => $theme->menus],
+            'theme' => [
+                'name' => $theme->folder,
+                'layouts' => $theme->layouts,
+                // What each layout is for, so an agent can pick the right one for a page.
+                'layout_descriptions' => $theme->layoutDescriptions(),
+                'menus' => $theme->menus,
+            ],
             'components' => ComponentRegistry::COMPONENTS,
+            // Kinds of page with a fixed structure: start such a page from its Markdown.
+            'patterns' => PagePatterns::forApi(),
             // The prices payment buttons may use (Admin → Payments). Read-only for agents.
             'prices' => array_values(array_map(fn($price): array => $price->toArray(), $prices->byKey)),
             'payments_ready' => $prices->ready && $prices->enabled,
             'payments_enabled' => $prices->enabled,
             'rules' => [
                 'Content is Markdown (CommonMark + GFM). Raw HTML is escaped.',
-                'Link pages as [text](page:ID); never by path.',
+                'Link pages as [text](page:ID); never by path. A section of a page: page:ID#heading-in-lower-case-with-dashes.',
+                'A guide or manual in chapters: the guide\'s first page and its chapters (subpages) all with the manual '
+                    . 'layout, each chapter divided by ## headings, which become its table of contents.',
                 'Images come from the media library: ![alt](media:name). Every image needs alt text.',
+                'News, articles and stories are posts: create them with type "post" under the page that lists them '
+                    . '(a blog or news page), with the article layout, a post_date (UTC, "YYYY-MM-DD HH:MM:SS"; now when '
+                    . 'omitted), tags and an excerpt. The page lists them with ::posts (newest first; {limit=N tag="..."}); '
+                    . 'another page shows the latest with ::posts{from="page:ID" limit=3}. Each such page gets an Atom feed.',
                 'Components use directive syntax: :::name[label]{attr="value"} ... ::: (leaf: ::name[label]{...}).',
                 'An outer component nesting others uses more colons: ::::cards around :::card.',
                 'No classes, ids or styles in content. Mark anything unverified as [TO CONFIRM: what].',
@@ -73,13 +89,29 @@ class SiteController extends ApiController
                     . 'anything else needed); (5) "## Privacy": one or two sentences on what the app collects, and a link '
                     . 'to its privacy policy page. Nothing after that: the user manual and guides are child pages of the '
                     . 'app page, listed automatically as cards at the end (give each an excerpt). Leave out a section '
-                    . 'only when there is nothing to put in it (no screenshots yet), never reorder them.',
+                    . 'only when there is nothing to put in it (no screenshots yet), never reorder them. Start from '
+                    . 'patterns.product.markdown and replace every placeholder; the checks warn when the page drifts '
+                    . 'from the pattern.',
                 'A payment button: ::payment[Button text]{price="KEY" for="donation"}, KEY from "prices" (an Admin adds '
                     . 'them; you can\'t, and never write an amount or a payment link yourself). for says what the payment '
                     . 'is for, in a word or two (donation, tip, support): the thank-you says "Thank you for your tip!". '
                     . 'The theme shows the amount next to the button. With "payments_ready" false (payments turned off '
                     . 'in Settings, or Stripe not set up) '
                     . 'or no prices, don\'t add one: say so in the changeset.',
+                'Photos: :::gallery holding only images (each with alt text, optionally a "caption" as the image title). '
+                    . 'For many photos use :::gallery{size=small} (thumbnails). Gallery images and big images in the text '
+                    . 'open full size when clicked: never link an image to its own file.',
+                'Text beside an image: :::split{image="media:NAME" side=left|right} holding the text (a ## heading and '
+                    . 'a paragraph or a short list). Several in a row, alternating sides, for features or steps.',
+                'A YouTube or Vimeo video: ::embed[Title of the video]{url="https://www.youtube.com/watch?v=…"}, '
+                    . 'optionally poster="media:NAME" (a still from the video). Only YouTube and Vimeo addresses; '
+                    . 'never embed code.',
+                'A map: :::map holding one ::pin[Name of the place]{lat=45.5017 lon=-73.5673} per place, then :::. '
+                    . 'Give each place\'s own coordinates. The map fits the pins; zoom=3 (a continent) to 18 (a building) '
+                    . 'on :::map sets it (one pin: 14 by default, a neighbourhood).',
+                'A file to download (a PDF, a manual): upload it to the media library, then '
+                    . '::download[Title of the document]{file="media:NAME"}; the theme shows its type and size. Always '
+                    . 'give the title.',
                 'A top-level page with the slug "home" is the home page.',
             ],
         ]);
@@ -114,6 +146,7 @@ class SiteController extends ApiController
     {
         return [
             'id' => $node->id,
+            'type' => $node->type,
             'parent_id' => $node->parentId,
             'position' => $node->position,
             'path' => $path,
@@ -124,6 +157,7 @@ class SiteController extends ApiController
             'meta_description' => $node->metaDescription,
             'layout' => $node->layout,
             'tags' => $node->tags,
+            'post_date' => $node->postDate,
             'revision_id' => $node->revisionId,
         ];
     }

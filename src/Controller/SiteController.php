@@ -3,8 +3,11 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Service\SettingsService;
+use App\Site\Feed;
 use App\Site\SiteRenderer;
 use App\Site\SiteStateFactory;
+use Cake\Core\Configure;
 use Cake\Datasource\FactoryLocator;
 use Cake\Event\EventInterface;
 use Cake\Http\Response;
@@ -29,6 +32,23 @@ class SiteController extends AppController
         $path = $this->request->getUri()->getPath();
         $state = (new SiteStateFactory())->published();
         $renderer = new SiteRenderer();
+
+        // A page's feed of posts; nginx serves the copy in the page cache in the container.
+        if (str_ends_with($path, '/feed.xml')) {
+            $page = $state->findByPath(substr($path, 0, -strlen('feed.xml')));
+            $feed = $page === null ? null : Feed::atom(
+                $state,
+                $page,
+                (string)(new SettingsService())->get('site_name'),
+                rtrim((string)Configure::read('Imprimatur.siteUrl'), '/'),
+            );
+            if ($feed !== null) {
+                return $this->response
+                    ->withType('application/atom+xml')
+                    ->withHeader('Cache-Control', 'public, max-age=60')
+                    ->withStringBody($feed);
+            }
+        }
 
         $node = $state->findByPath($path);
         if ($node !== null) {

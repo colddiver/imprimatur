@@ -10,7 +10,9 @@ use App\Service\PageCacheService;
 use App\Service\SettingsService;
 use App\Service\SiteIconException;
 use App\Service\SiteIconService;
+use App\Site\SiteRenderer;
 use App\Site\SiteStateFactory;
+use App\Theme\ThemeColors;
 use App\Theme\ThemeRegistry;
 use Cake\Core\Configure;
 use Cake\Http\Response;
@@ -71,6 +73,32 @@ class SettingsController extends AdminController
             $theme = (string)$this->request->getData('theme');
             $values['theme'] = isset(ThemeRegistry::all()[$theme]) ? $theme : (string)$settings->get('theme');
 
+            // The active theme's colours: kept only when they read well (ThemeColors::problem()).
+            $active = ThemeRegistry::active();
+            $colors = new ThemeColors($active, []);
+            $chosen = [];
+            foreach ($active->colors as $key => $color) {
+                $value = strtolower(trim((string)$this->request->getData('color_' . $key)));
+                if ($this->request->getData('color_' . $key . '_reset') || $value === '' || $value === $color['default']) {
+                    continue;
+                }
+                $problem = $colors->problem($key, $value);
+                if ($problem !== null) {
+                    $this->Flash->error($problem . ' Nothing was saved.');
+
+                    return $this->redirect('/admin/settings#colors');
+                }
+                $chosen[$key] = $value;
+            }
+            $all = json_decode((string)$settings->get('theme_colors'), true);
+            $all = is_array($all) ? $all : [];
+            if ($chosen === []) {
+                unset($all[$active->folder]);
+            } else {
+                $all[$active->folder] = $chosen;
+            }
+            $values['theme_colors'] = $all === [] ? '' : (string)json_encode($all, JSON_UNESCAPED_SLASHES);
+
             $changed = [];
             foreach ($values as $name => $value) {
                 if ($value !== (string)$settings->get($name)) {
@@ -90,6 +118,8 @@ class SettingsController extends AdminController
         $this->set('iconCustom', $icon->isCustom());
         $this->set('themes', ThemeRegistry::all());
         $this->set('activeTheme', ThemeRegistry::active()->folder);
+        $this->set('colors', SiteRenderer::colors(ThemeRegistry::active(), $settings)->values());
+        $this->set('colorSpecs', ThemeRegistry::active()->colors);
         $this->set('mailEnabled', (bool)Configure::read('Imprimatur.mail.enabled'));
         $this->set('telegramEnabled', (new NotificationService())->enabled());
         $this->set('stripeConfigured', StripeClient::fromConfig() !== null);

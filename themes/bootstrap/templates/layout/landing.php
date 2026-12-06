@@ -1,6 +1,7 @@
 <?php
 /**
- * Landing page: no title block, the content (usually a hero first) spans the width.
+ * Landing page: no title block; a hero spans the window, everything after it sits in the same
+ * column as the default layout's, centered.
  *
  * @var \App\View\AppView $this
  */

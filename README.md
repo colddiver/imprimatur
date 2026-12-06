@@ -4,6 +4,7 @@ Simple CMS designed to be managed by AIs, approved by humans.
 
 AI agents write pages, posts, menus and media as drafts grouped in **changesets**. A person previews the whole site with a changeset applied, edits it in a WYSIWYG editor, and publishes it in one click. The agents can never publish.
 
+- Project page: [www.colddiver.com/projects/imprimatur](https://www.colddiver.com/projects/imprimatur/)
 - Architecture: [docs/architecture.md](docs/architecture.md)
 - Agent API: [docs/agent-api.md](docs/agent-api.md)
 - Stack: CakePHP 5.4, PHP 8.5, SQLite (through the ORM), Markdown, Bootstrap 5.3
@@ -11,7 +12,7 @@ AI agents write pages, posts, menus and media as drafts grouped in **changesets*
 - Imports an existing WordPress site
 - License: [AGPL-3.0-or-later](LICENSE)
 
-**Status:** ready to deploy and start migrating. Admin with TOTP sign-in, lockout and password reset by email, roles, changeset review (rendered and Markdown diffs, conflict resolution) and publishing, drag-and-drop page tree and menus, a media library with usage and clean-up; payments such as donations or tips through Stripe Checkout (Admin → Payments, the `payment` component); Telegram notifications; the agent API ([docs/agent-api.md](docs/agent-api.md)) with an audit log; WordPress import (Admin → Import, `bin/cake wordpress_import`, or the API); nightly backups. WYSIWYG page editor (Milkdown) with a Markdown view. Not yet: blog posts.
+**Status:** ready to deploy and start migrating. Admin with TOTP sign-in, lockout and password reset by email, roles, changeset review (rendered and Markdown diffs, conflict resolution) and publishing, drag-and-drop page tree and menus, a media library with usage and clean-up; payments such as donations or tips through Stripe Checkout (Admin → Payments, the `payment` component); Telegram notifications; the agent API ([docs/agent-api.md](docs/agent-api.md)) with an audit log; WordPress import (Admin → Import, `bin/cake wordpress_import`, or the API); nightly backups. WYSIWYG page editor (Milkdown) with a Markdown view. Posts (news, articles) with dates, tags, a `posts` list and an Atom feed per page.
 
 ## Development
 
@@ -40,7 +41,10 @@ Checks, the same ones CI runs:
 ```bash
 composer check      # code style, PHPStan (level 8), PHPUnit
 composer cs-fix     # fix code style
+bin/check.sh        # all of them, plus PHPUnit on MariaDB and the editor's tests
 ```
+
+`git config core.hooksPath .githooks` runs `bin/check.sh` before every push.
 
 With Docker: `docker compose up --build` runs the app image as production does, on localhost. `bin/ci.sh imprimatur:local` runs the whole CI (tests on SQLite and MariaDB, image build, smoke test).
 
@@ -64,6 +68,8 @@ How to work on the code, and the rules it follows: [CONTRIBUTING.md](CONTRIBUTIN
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | none | Telegram messages when a changeset is ready for review and when one is published |
 | `STRIPE_SECRET_KEY` | none | Needed for payments, which are then turned on in Settings ("Accept payments"). `sk_live_…`, or a restricted key with Products and Prices read, Checkout Sessions write; `sk_test_…` to try it out |
 | `STRIPE_WEBHOOK_SECRET` | none | Signing secret (`whsec_…`) of the Stripe webhook endpoint `<SITE_URL>/_stripe/webhook`. Without it, payments don't show up in Admin → Payments |
+| `MAP_TILE_URL` | OpenStreetMap's tiles | Tile server of the `map` component (`https://…/{z}/{x}/{y}.png`). Visitors' browsers load the live map's tiles from it (so a privacy policy should mention it); the server also makes each map's still image, shown until the map loads, from a few tiles, once. `none` turns maps off: they become links to the places. Check the tile server's usage policy |
+| `MAP_ATTRIBUTION`, `MAP_ATTRIBUTION_URL` | `© OpenStreetMap contributors`, its copyright page | The map data's credit, shown under every map. Change it with the tile server |
 | `NIGHTLY_BACKUP_AT` | `03:30` | Time of the nightly database copy (`HH:MM`, container time zone `TZ`) |
 | `NIGHTLY_BACKUPS_TO_KEEP` | `14` | Nightly database copies kept |
 | `DEBUG` | `false` | Never on in production |

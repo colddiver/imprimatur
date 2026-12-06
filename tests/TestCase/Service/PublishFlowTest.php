@@ -3,9 +3,11 @@ declare(strict_types=1);
 
 namespace App\Test\TestCase\Service;
 
+use App\Map\StaticMap;
 use App\Service\Author;
 use App\Service\ChangesetException;
 use App\Service\ChangesetReview;
+use App\Service\CheckRunner;
 use App\Service\SettingsService;
 use App\Site\SiteStateFactory;
 use App\Test\TestCase\ContentTestCase;
@@ -30,6 +32,24 @@ class PublishFlowTest extends ContentTestCase
         $this->assertStringContainsString('<h1 class="page-title">Example App</h1>', $app);
         $this->assertStringContainsString('href="/apps/"', $app, 'menu and breadcrumbs link to the section');
         $this->assertFileExists($this->data . '/cache/site/404.html');
+        // The theme's server error page, for nginx to serve when PHP doesn't answer.
+        $error = (string)file_get_contents($this->data . '/cache/site/50x.html');
+        $this->assertStringContainsString('class="site-header"', $error);
+        $this->assertStringContainsString('Something went wrong on our side', $error);
+        $this->assertStringContainsString('<meta name="robots" content="noindex, nofollow">', $error);
+    }
+
+    public function testPublishDeletesMapImagesNoPageUsedForAWeek(): void
+    {
+        $maps = $this->data . '/cache/maps';
+        mkdir($maps, 0770, true);
+        file_put_contents($maps . '/' . str_repeat('a', 64) . '.webp', 'x');
+        touch($maps . '/' . str_repeat('a', 64) . '.webp', time() - StaticMap::KEEP_UNUSED - 60);
+        file_put_contents($maps . '/' . str_repeat('b', 64) . '.webp', 'x');
+
+        $this->publishBasicSite();
+        $this->assertFileDoesNotExist($maps . '/' . str_repeat('a', 64) . '.webp');
+        $this->assertFileExists($maps . '/' . str_repeat('b', 64) . '.webp');
     }
 
     public function testChangesetDoesNotTouchTheLiveSiteUntilPublished(): void
@@ -242,6 +262,21 @@ class PublishFlowTest extends ContentTestCase
             $this->assertStringContainsString('Unknown component "mystery"', $messages);
             $this->assertStringContainsString('Still to confirm: price', $messages);
         }
+    }
+
+    public function testAProductPageThatDriftsFromItsPatternIsWarnedAbout(): void
+    {
+        $this->publishBasicSite();
+        $cs = (int)$this->changesets->create('App', null, $this->author)->get('id');
+        $this->changesets->savePage($cs, null, [
+            'title' => 'Tide App', 'slug' => 'tide-app', 'layout' => 'landing',
+            'body' => ":::hero{icon=\"media:tide-icon\"}\n# Tide App\n:::\n\n## Features\n\nText.\n",
+        ], $this->author);
+
+        $checks = (new CheckRunner())->run($cs);
+        $warnings = array_column(array_filter($checks, fn(array $c): bool => $c['level'] === 'warning'), 'message');
+        $this->assertContains('App or product page: "## Features" should hold one card per feature.', $warnings);
+        $this->assertContains('App or product page: "## Requirements" is missing (a short list).', $warnings);
     }
 
     public function testDuplicatePathIsAnError(): void

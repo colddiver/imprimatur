@@ -50,6 +50,16 @@ class AdminTest extends ContentTestCase
         ]]);
     }
 
+    private function publicDoor(): void
+    {
+        $this->_request = [];
+        $this->configRequest(['environment' => [
+            'IMPRIMATUR_DOOR' => 'public',
+            'REMOTE_ADDR' => '203.0.113.5',
+            'HTTP_HOST' => 'www.example.test',
+        ]]);
+    }
+
     public function testSignInRequired(): void
     {
         $this->admin();
@@ -92,6 +102,63 @@ class AdminTest extends ContentTestCase
         $this->assertNotNull($changeset, 'a changeset was started');
         $this->assertSame('Swim club software.', (new SiteStateFactory())->published()->node($ids['app'])?->body, 'nothing live yet');
         $this->assertSame('Edited in the admin.', (new SiteStateFactory())->forChangeset((int)$changeset->get('id'))->node($ids['app'])?->body);
+    }
+
+    public function testNewPageStartsFromAPattern(): void
+    {
+        $this->publishBasicSite();
+        $this->signIn('editor');
+        $this->admin();
+        $this->get('/admin/pages/add');
+        $this->assertResponseOk();
+        $this->assertResponseContains('href="/admin/pages/add?pattern=product"');
+
+        $this->get('/admin/pages/add?pattern=product&parent=3');
+        $this->assertResponseOk();
+        $this->assertResponseContains('## Features');
+        $this->assertResponseContains(':::hero{icon=&quot;media:APP-icon&quot;}');
+        $this->assertMatchesRegularExpression('#<option selected[^>]*>landing</option>#', (string)$this->_response?->getBody());
+        $this->assertResponseContains('Replace the placeholders');
+
+        // An unknown pattern is a blank page.
+        $this->get('/admin/pages/add?pattern=nope');
+        $this->assertResponseOk();
+        $this->assertResponseNotContains('## Features');
+    }
+
+    public function testEditorWritesAPost(): void
+    {
+        $ids = $this->publishBasicSite();
+        $this->signIn('editor');
+        $this->admin();
+        $this->get('/admin/pages');
+        $this->assertResponseContains('href="/admin/pages/add?type=post&amp;parent=' . $ids['apps'] . '"');
+        $this->get('/admin/pages/add?type=post&parent=' . $ids['apps']);
+        $this->assertResponseContains('<h1 class="h3 mb-0">New post</h1>');
+        $this->assertResponseContains('name="post_date" value="' . gmdate('Y-m-d\T'));
+        $this->assertMatchesRegularExpression('#<option selected[^>]*>article</option>#', (string)$this->_response?->getBody());
+
+        $post = ['type' => 'post', 'parent_id' => (string)$ids['apps'], 'title' => 'Version 2', 'slug' => 'version-2',
+            'body' => 'Out now.', 'layout' => 'article', 'tags' => 'release, iOS , ', 'post_date' => 'soon'];
+        $this->post('/admin/pages/add', $post);
+        $this->assertResponseContains('The post date &quot;soon&quot; isn&#039;t a date and time');
+        $this->assertResponseContains('value="release, iOS , "', 'the form keeps what was typed');
+
+        $this->admin();
+        $this->post('/admin/pages/add', ['post_date' => '2026-11-02T09:30'] + $post);
+        $cs = (int)$this->fetchTable('Changesets')->find()->orderBy(['id' => 'DESC'])->firstOrFail()->get('id');
+        $this->publisher->publish($cs, null);
+        $node = (new SiteStateFactory())->published()->posts($ids['apps'])[0] ?? null;
+        $this->assertNotNull($node);
+        $this->assertSame(['post', '2026-11-02 09:30:00', ['release', 'iOS']], [$node->type, $node->postDate, $node->tags]);
+
+        // The page list marks it, and editing keeps it a post.
+        $this->admin();
+        $this->get('/admin/pages');
+        $this->assertResponseContains('<span class="badge text-bg-info">post · 2026-11-02</span>');
+        $this->get('/admin/pages/' . $node->id);
+        $this->assertResponseContains('value="2026-11-02T09:30"');
+        $this->assertResponseContains('value="release, iOS"');
     }
 
     public function testEditorCannotPublish(): void
@@ -208,6 +275,40 @@ class AdminTest extends ContentTestCase
         $this->post('/admin/settings', ['site_name' => 'Example', 'site_tagline' => '', 'footer_text' => '', 'theme' => 'bootstrap']);
         $this->assertSame('bootstrap', (new SettingsService())->get('theme'));
         $this->assertSame('', (new SettingsService())->get('publish_by_other'));
+    }
+
+    public function testAdminChoosesTheThemesColours(): void
+    {
+        $this->publishBasicSite();
+        $this->signIn('admin');
+        $this->admin();
+        $this->get('/admin/settings');
+        $this->assertResponseContains('id="color_accent" name="color_accent" value="#0f64a9"');
+        $base = ['site_name' => 'Example', 'site_tagline' => '', 'footer_text' => '', 'theme' => 'bootstrap'];
+
+        // Too pale to read: refused, nothing saved.
+        $this->admin();
+        $this->post('/admin/settings', $base + ['color_accent' => '#ffcc00', 'site_tagline' => 'Not saved']);
+        $this->assertRedirect('/admin/settings#colors');
+        $this->assertFlashMessageAt(0, 'Accent: #ffcc00 against #ffffff reads at only 1.5:1; it needs at least 4.5:1 to stay readable. Choose a darker or stronger colour. Nothing was saved.');
+        $this->assertSame('', (new SettingsService())->get('tagline') ?? '');
+        $this->assertSame('', (new SettingsService())->get('theme_colors'));
+
+        $this->admin();
+        $this->post('/admin/settings', $base + ['color_accent' => '#B3261E', 'color_brand' => '#02182f', 'color_ink' => '']);
+        $this->assertSame('{"bootstrap":{"accent":"#b3261e"}}', (new SettingsService())->get('theme_colors'), 'only what differs from the theme');
+        // The site's pages carry them.
+        $this->publicDoor();
+        $this->get('/');
+        $this->assertResponseContains('--imp-accent: #b3261e;');
+
+        // Back to the theme's: no colours left in the page.
+        $this->admin();
+        $this->post('/admin/settings', $base + ['color_accent' => '#b3261e', 'color_accent_reset' => '1']);
+        $this->assertSame('', (new SettingsService())->get('theme_colors'));
+        $this->publicDoor();
+        $this->get('/');
+        $this->assertResponseNotContains('--imp-accent: #');
     }
 
     public function testOwnChangesetPublishButtonExplainsTheRule(): void

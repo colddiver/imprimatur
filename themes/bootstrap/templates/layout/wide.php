@@ -1,6 +1,6 @@
 <?php
 /**
- * Wide page: full width, for galleries and tables.
+ * Wide page: the whole window, for galleries and big tables. No column, no line-length limit.
  *
  * @var \App\View\AppView $this
  */

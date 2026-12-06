@@ -3,7 +3,7 @@
  * @var \App\View\AppView $this
  * @var array<string, mixed> $page
  * @var array<string, string> $parents
- * @var list<string> $layouts
+ * @var array<string, string> $layouts What each of the theme's layouts is for, by name.
  * @var array<string, array<string, mixed>> $components
  * @var string|null $path
  * @var list<array{id: int, title: string, path: string|null}> $pagesForLinks
@@ -11,16 +11,32 @@
  * @var \App\Model\Entity\Changeset|null $currentChangeset
  * @var array<string, mixed> $editorContext
  * @var bool $editorBuilt The WYSIWYG editor's bundle exists (built by the image, or npm run build in editor/).
+ * @var array<string, string> $patterns Page patterns a new page can start from, by key.
+ * @var string|null $pattern The one this new page started from.
  */
 $isNew = empty($page['id']);
-$this->assign('title', $isNew ? 'New page' : 'Edit: ' . $page['title']);
+$pattern ??= null;
+$this->assign('title', $isNew ? (($page['type'] ?? 'page') === 'post' ? 'New post' : 'New page') : 'Edit: ' . $page['title']);
 ?>
 <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
-    <h1 class="h3 mb-0"><?= $isNew ? 'New page' : h($page['title']) ?></h1>
+    <h1 class="h3 mb-0"><?= $isNew ? (($page['type'] ?? 'page') === 'post' ? 'New post' : 'New page') : h($page['title']) ?></h1>
 <?php if ($path && $currentChangeset) : ?>
     <a class="btn btn-outline-primary ms-auto" href="/admin/preview/<?= (int)$currentChangeset->get('id') . h($path) ?>" target="_blank" rel="noopener">Preview this page</a>
 <?php endif; ?>
 </div>
+<?php if ($isNew && $patterns) : ?>
+<nav class="mb-3 small" aria-label="Start from a pattern">
+    Start from:
+<?php $parentQuery = !empty($page['parent_id']) ? '&parent=' . (int)$page['parent_id'] : ''; ?>
+    <a href="/admin/pages/add<?= $parentQuery !== '' ? '?' . ltrim($parentQuery, '&') : '' ?>"<?= $pattern === null ? ' aria-current="page" class="fw-semibold text-body"' : '' ?>>a blank page</a>
+<?php foreach ($patterns as $key => $title) : ?>
+    · <a href="/admin/pages/add?pattern=<?= h($key) . h($parentQuery) ?>"<?= $pattern === $key ? ' aria-current="page" class="fw-semibold text-body"' : '' ?>><?= h($title) ?></a>
+<?php endforeach; ?>
+<?php if ($pattern !== null) : ?>
+    <div class="form-text">Replace the placeholders (the texts, <code>media:APP-…</code>, <code>page:PRIVACY-PAGE-ID</code>) before publishing; the checks show what's still missing.</div>
+<?php endif; ?>
+</nav>
+<?php endif; ?>
 <?php if (!$currentChangeset) : ?>
 <div class="alert alert-info">Saving starts a new changeset. Nothing goes live until it is published.</div>
 <?php endif; ?>
@@ -46,6 +62,19 @@ $this->assign('title', $isNew ? 'New page' : 'Edit: ' . $page['title']);
                 <input class="form-control font-monospace" id="slug" name="slug" value="<?= h($page['slug']) ?>" required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="120">
                 <div class="form-text"><?= $path ? 'Now at <code>' . h($path) . '</code>. ' : '' ?>A top-level page with the slug <code>home</code> is the home page.</div>
             </div>
+<?php if (($page['type'] ?? 'page') === 'post') : ?>
+            <input type="hidden" name="type" value="post">
+            <div class="mb-3">
+                <label class="form-label" for="post_date">Date (UTC)</label>
+                <input class="form-control" type="datetime-local" id="post_date" name="post_date" value="<?= h(str_replace(' ', 'T', (string)($page['post_date'] ?? ''))) ?>">
+                <div class="form-text">Posts are listed newest first. Empty: now.</div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="tags">Tags</label>
+                <input class="form-control" id="tags" name="tags" value="<?= h(is_array($page['tags'] ?? null) ? implode(', ', $page['tags']) : (string)($page['tags'] ?? '')) ?>" maxlength="500">
+                <div class="form-text">Separated by commas. A <code>::posts{tag="…"}</code> list can show only one tag.</div>
+            </div>
+<?php endif; ?>
 <?php if ($isNew) : ?>
             <div class="mb-3">
                 <label class="form-label" for="parent_id">Parent page</label>
@@ -58,20 +87,21 @@ $this->assign('title', $isNew ? 'New page' : 'Edit: ' . $page['title']);
 <?php endif; ?>
             <div class="mb-3">
                 <label class="form-label" for="layout">Layout</label>
-                <select class="form-select" id="layout" name="layout">
-<?php foreach ($layouts as $layout) : ?>
-                    <option<?= $page['layout'] === $layout ? ' selected' : '' ?>><?= h($layout) ?></option>
+                <select class="form-select" id="layout" name="layout" aria-describedby="layout-help">
+<?php foreach ($layouts as $layout => $description) : ?>
+                    <option<?= $page['layout'] === $layout ? ' selected' : '' ?> data-description="<?= h($description) ?>"><?= h($layout) ?></option>
 <?php endforeach; ?>
                 </select>
+                <div class="form-text" id="layout-help"><?= h($layouts[$page['layout']] ?? '') ?></div>
             </div>
             <div class="mb-3">
                 <label class="form-label" for="meta_description">Meta description</label>
-                <textarea class="form-control" id="meta_description" name="meta_description" rows="3" maxlength="320"><?= h((string)$page['meta_description']) ?></textarea>
+                <textarea class="form-control" id="meta_description" name="meta_description" rows="3" maxlength="320"><?= h((string)($page['meta_description'] ?? '')) ?></textarea>
                 <div class="form-text">Shown by search engines and link previews.</div>
             </div>
             <div class="mb-3">
                 <label class="form-label" for="excerpt">Excerpt</label>
-                <textarea class="form-control" id="excerpt" name="excerpt" rows="2"><?= h((string)$page['excerpt']) ?></textarea>
+                <textarea class="form-control" id="excerpt" name="excerpt" rows="2"><?= h((string)($page['excerpt'] ?? '')) ?></textarea>
                 <div class="form-text">Shown in the parent page's list of subpages.</div>
             </div>
             <details class="mb-3">
@@ -102,6 +132,18 @@ $this->assign('title', $isNew ? 'New page' : 'Edit: ' . $page['title']);
         </div>
     </div>
 </form>
+<?php $this->append('script'); ?>
+    <script>
+        // The help under Layout follows the chosen layout.
+        document.addEventListener('DOMContentLoaded', () => {
+            const select = document.getElementById('layout');
+            const help = document.getElementById('layout-help');
+            select?.addEventListener('change', () => {
+                help.textContent = select.selectedOptions[0]?.dataset.description ?? '';
+            });
+        });
+    </script>
+<?php $this->end(); ?>
 <?php if ($editorBuilt) : ?>
 <?php $this->append('script'); ?>
     <link rel="stylesheet" href="/js/admin/editor/editor.css">
