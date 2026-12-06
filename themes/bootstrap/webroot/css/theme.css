@@ -185,6 +185,13 @@ body {
 .site-header .nav-link.active {
     box-shadow: inset 0 -2px 0 var(--cd-highlight);
 }
+/* Bootstrap aligns .dropdown-menu-end only when its own JS sets data-bs-popper; js/theme.js
+   doesn't, so align it here. Long entries wrap instead of running off the screen. */
+@media (min-width: 992px) {
+    .site-header .dropdown-menu-end { right: 0; left: auto; }
+    .site-header .dropdown-menu { width: max-content; max-width: min(22rem, calc(100vw - 2rem)); }
+}
+.site-header .dropdown-item { white-space: normal; }
 .site-brand {
     color: #fff;
     font-weight: 800;
