@@ -138,14 +138,21 @@ in the core, plus a template in each theme:
 | `contact-form` | The contact form, at most one per page |
 | `payment` | A payment button through Stripe Checkout |
 
-**Page patterns** (`App\Site\PagePatterns`) give a kind of page a fixed structure, as data: its
-layout, its `##` sections in order (which are required, what each holds) and a Markdown skeleton.
-The first is the app or product page: a hero with the app icon, then Features (cards), Screenshots
-(a gallery, optional), Requirements (a list) and Privacy (a link to the policy page). Agents start
-from the skeleton (`patterns` in `GET /api/site`); in Admin, a new page can "start from" it. Pages
-don't record a pattern: one recognises its pages by how they open (a hero with an icon), and the
-checks before publishing warn where such a page drifts from it (a missing or extra section, the
-wrong order, a section without what it should hold, another layout).
+**Page patterns** (`App\Site\PagePatterns`) give a kind of page a structure, as data: its layout,
+the short intro allowed after its opening, its standard `##` sections in order (which are required,
+what each holds), where other sections may go, and a Markdown skeleton. The first is the app or
+product page: a hero with the app icon, an optional intro (up to three paragraphs or callouts),
+then What it is (optional), Features (cards), Screenshots (a gallery, optional), Requirements (a
+list) and Privacy (a link to the policy page), with any other section (a quick start, open source,
+references) anywhere after Features. Requirements and Privacy are required only of an App Store
+app, which the page shows the way a visitor sees it: its hero button mentions the App Store (label
+or `apps.apple.com` address). Self-hosted software, whose button leads to its source or service,
+may leave them out; a second pattern for it would have repeated the first except for that, and
+would have needed the same button test to tell them apart. Agents start from the skeleton
+(`patterns` in `GET /api/site`); in Admin, a new page can "start from" it. Pages don't record a
+pattern: one recognises its pages by how they open (a hero with an icon), and the checks before
+publishing warn where such a page drifts from it (a missing section, a long intro, a section before
+Features, standard sections out of order, a section without what it should hold, another layout).
 
 ## Media
 

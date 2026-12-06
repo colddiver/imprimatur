@@ -270,13 +270,13 @@ class PublishFlowTest extends ContentTestCase
         $cs = (int)$this->changesets->create('App', null, $this->author)->get('id');
         $this->changesets->savePage($cs, null, [
             'title' => 'Tide App', 'slug' => 'tide-app', 'layout' => 'landing',
-            'body' => ":::hero{icon=\"media:tide-icon\"}\n# Tide App\n:::\n\n## Features\n\nText.\n",
+            'body' => ":::hero{icon=\"media:tide-icon\"}\n# Tide App\n\n::button[Download on the App Store]{disabled}\n:::\n\n## Features\n\nText.\n",
         ], $this->author);
 
         $checks = (new CheckRunner())->run($cs);
         $warnings = array_column(array_filter($checks, fn(array $c): bool => $c['level'] === 'warning'), 'message');
         $this->assertContains('App or product page: "## Features" should hold one card per feature.', $warnings);
-        $this->assertContains('App or product page: "## Requirements" is missing (a short list).', $warnings);
+        $this->assertContains('App or product page: "## Requirements" is missing (a short list); an App Store app needs it.', $warnings);
     }
 
     public function testDuplicatePathIsAnError(): void
