@@ -11,8 +11,7 @@
 $this->assign('title', 'Media');
 $csrf = h($this->getRequest()->getAttribute('csrfToken'));
 ?>
-<h1 class="h3 mb-3">Media</h1>
-<form class="card card-body mb-4" method="post" action="/admin/library/upload" enctype="multipart/form-data">
+<form class="card card-outline card-primary card-body mb-4" method="post" action="/admin/library/upload" enctype="multipart/form-data">
     <input type="hidden" name="_csrfToken" value="<?= $csrf ?>">
     <div class="row g-2 align-items-end">
         <div class="col-md-4"><label class="form-label" for="file">File</label><input class="form-control" type="file" id="file" name="file" required accept="image/jpeg,image/png,image/webp,image/avif,image/gif,image/svg+xml,application/pdf,video/mp4"></div>
@@ -28,7 +27,7 @@ $csrf = h($this->getRequest()->getAttribute('csrfToken'));
     <li class="nav-item"><a class="nav-link<?= $unusedOnly ? ' active' : '' ?>" href="/admin/library?unused=1">Not on any live page</a></li>
 </ul>
 <?php if ($unusedOnly && !$assets) : ?>
-<p class="text-body-secondary">Every file is used on the live site.</p>
+<div class="callout callout-success">Every file is used on the live site.</div>
 <?php endif; ?>
 <?php if ($canDelete && $assets) : ?>
 <form method="post" action="/admin/library/delete" id="delete-media">
@@ -43,7 +42,8 @@ $csrf = h($this->getRequest()->getAttribute('csrfToken'));
     </div>
 </form>
 <?php endif; ?>
-<div class="list-group">
+<?php if ($assets) : ?>
+<div class="card"><div class="list-group list-group-flush">
 <?php foreach ($assets as $asset) :
     $name = (string)$asset->get('name');
     $published = $asset->get('published_version');
@@ -71,7 +71,8 @@ $csrf = h($this->getRequest()->getAttribute('csrfToken'));
         </span>
     </div>
 <?php endforeach; ?>
-</div>
+</div></div>
+<?php endif; ?>
 <?php if ($canDelete && $assets) : ?>
 <script>
 (() => {

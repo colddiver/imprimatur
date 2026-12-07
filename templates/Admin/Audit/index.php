@@ -7,9 +7,8 @@
  */
 $this->assign('title', 'Audit log');
 ?>
-<h1 class="h3 mb-3">Audit log</h1>
-<div class="table-responsive">
-<table class="table table-sm">
+<div class="card"><div class="table-responsive">
+<table class="table table-sm table-striped mb-0">
     <thead><tr><th>When</th><th>Who</th><th>What</th><th>Changeset</th><th>From</th></tr></thead>
     <tbody>
 <?php foreach ($entries as $entry) :
@@ -30,4 +29,4 @@ $this->assign('title', 'Audit log');
 <?php endforeach; ?>
     </tbody>
 </table>
-</div>
+</div></div>

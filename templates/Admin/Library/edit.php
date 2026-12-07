@@ -14,15 +14,17 @@ $name = (string)$asset->get('name');
 $this->assign('title', 'media:' . $name);
 $csrf = h($this->getRequest()->getAttribute('csrfToken'));
 $isImage = $version && str_starts_with((string)$version->get('mime_type'), 'image/');
+$this->assign('heading', '<code>media:' . h($name) . '</code>');
 ?>
-<h1 class="h3 mb-3"><code>media:<?= h($name) ?></code></h1>
 <div class="row g-4">
     <div class="col-lg-6">
 <?php if ($version && $isImage) : ?>
+        <div class="card card-body">
         <img class="img-fluid rounded border" src="/admin/media/<?= (int)$version->get('id') ?>" alt="<?= h((string)$version->get('alt')) ?>">
         <p class="small text-body-secondary mt-2"><?= (int)$version->get('width') ?> × <?= (int)$version->get('height') ?> · <?= h($version->get('mime_type')) ?> · <?= number_format((int)$version->get('size') / 1024) ?> KB</p>
+        </div>
 <?php elseif ($version) : ?>
-        <p><a href="/admin/media/<?= (int)$version->get('id') ?>"><?= h((string)$version->get('original_name') ?: $name) ?></a> (<?= h($version->get('mime_type')) ?>)</p>
+        <p class="card card-body"><a href="/admin/media/<?= (int)$version->get('id') ?>"><?= h((string)$version->get('original_name') ?: $name) ?></a> (<?= h($version->get('mime_type')) ?>)</p>
 <?php endif; ?>
         <form class="card card-body mt-3" method="post" action="/admin/library/upload" enctype="multipart/form-data">
             <input type="hidden" name="_csrfToken" value="<?= $csrf ?>">
@@ -36,7 +38,7 @@ $isImage = $version && str_starts_with((string)$version->get('mime_type'), 'imag
     </div>
     <div class="col-lg-6">
 <?php if ($version) : ?>
-        <form class="card card-body" method="post">
+        <form class="card card-outline card-primary card-body" method="post">
             <input type="hidden" name="_csrfToken" value="<?= $csrf ?>">
             <div class="mb-3"><label class="form-label" for="alt">Alt text</label><input class="form-control" id="alt" name="alt" value="<?= h((string)$version->get('alt')) ?>" maxlength="500"></div>
             <div class="mb-3"><label class="form-label" for="caption">Caption</label><input class="form-control" id="caption" name="caption" value="<?= h((string)$version->get('caption')) ?>" maxlength="1000"></div>
@@ -50,7 +52,7 @@ $isImage = $version && str_starts_with((string)$version->get('mime_type'), 'imag
             <button class="btn btn-primary">Save in the changeset</button>
         </form>
 <?php endif; ?>
-        <h2 class="h6 mt-4">Used on</h2>
+        <section class="card mt-4"><div class="card-header"><h2 class="card-title h6 mb-0">Used on</h2></div><div class="card-body">
 <?php if (!$livePages && !$draftChangesets) : ?>
         <p class="small text-body-secondary">No page uses it, live or in a changeset.</p>
 <?php if ($isAdmin && !$changesetVersion) : ?>
@@ -71,9 +73,10 @@ $isImage = $version && str_starts_with((string)$version->get('mime_type'), 'imag
 <?php endforeach; ?>
         </ul>
 <?php endif; ?>
+        </div></section>
 
-        <h2 class="h6 mt-4">Versions</h2>
-        <ul class="small list-unstyled">
+        <section class="card mt-4"><div class="card-header"><h2 class="card-title h6 mb-0">Versions</h2></div><div class="card-body">
+        <ul class="small list-unstyled mb-0">
 <?php foreach ($versions as $v) :
     $live = (int)$v->get('id') === (int)$asset->get('published_version_id');
     $purged = $v->get('purged') !== null;
@@ -91,5 +94,6 @@ $isImage = $version && str_starts_with((string)$version->get('mime_type'), 'imag
             </li>
 <?php endforeach; ?>
         </ul>
+        </div></section>
     </div>
 </div>

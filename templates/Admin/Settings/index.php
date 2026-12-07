@@ -11,12 +11,25 @@
  * @var bool $stripeConfigured
  * @var array<string, string> $colors The active theme's colours: chosen, or its defaults.
  * @var array<string, array{label: string, description: string, default: string, contrast: string}> $colorSpecs
+ * @var array<string, list<string>> $notify The channels chosen for each notification.
  */
+
+use App\Notification\NotificationService;
+use App\Service\AdminBadges;
+
 $this->assign('title', 'Settings');
+$this->assign('subtitle', 'These apply immediately, without a changeset.');
+$this->start('actions');
 ?>
-<h1 class="h3 mb-3">Settings</h1>
-<form method="post" enctype="multipart/form-data" class="card card-body" style="max-width: 40rem">
+    <button class="btn btn-primary" form="settings"><i class="bi bi-check2" aria-hidden="true"></i> Save</button>
+<?php $this->end(); ?>
+<form method="post" enctype="multipart/form-data" id="settings">
     <input type="hidden" name="_csrfToken" value="<?= h($this->getRequest()->getAttribute('csrfToken')) ?>">
+<div class="row g-4">
+<div class="col-xl-6 d-flex flex-column gap-4">
+<section class="card card-outline card-primary mb-0">
+    <div class="card-header"><h2 class="card-title h6 mb-0"><i class="bi bi-globe2 me-1" aria-hidden="true"></i> Site</h2></div>
+    <div class="card-body">
     <div class="mb-3"><label class="form-label" for="site_name">Site name</label><input class="form-control" id="site_name" name="site_name" value="<?= h((string)$settings['site_name']) ?>" required></div>
     <div class="mb-3"><label class="form-label" for="site_tagline">Tagline</label><input class="form-control" id="site_tagline" name="site_tagline" value="<?= h((string)$settings['site_tagline']) ?>"></div>
     <div class="mb-3"><label class="form-label" for="footer_text">Footer text</label><input class="form-control" id="footer_text" name="footer_text" value="<?= h((string)$settings['footer_text']) ?>" placeholder="© year and site name"></div>
@@ -37,6 +50,12 @@ $this->assign('title', 'Settings');
 <?php endif; ?>
     </fieldset>
 
+    </div>
+</section>
+
+<section class="card card-outline card-primary mb-0">
+    <div class="card-header"><h2 class="card-title h6 mb-0"><i class="bi bi-palette me-1" aria-hidden="true"></i> Appearance</h2></div>
+    <div class="card-body">
     <fieldset class="mb-3">
         <legend class="form-label fs-6">Theme</legend>
 <?php foreach ($themes as $folder => $theme) : ?>
@@ -71,24 +90,79 @@ $this->assign('title', 'Settings');
     </fieldset>
 <?php endif; ?>
 
-    <div class="form-check mb-3">
+    </div>
+</section>
+</div>
+
+<div class="col-xl-6 d-flex flex-column gap-4">
+<section class="card card-outline card-primary mb-0">
+    <div class="card-header"><h2 class="card-title h6 mb-0"><i class="bi bi-send me-1" aria-hidden="true"></i> Publishing</h2></div>
+    <div class="card-body">
+    <div class="form-check">
         <input class="form-check-input" type="checkbox" id="publish_by_other" name="publish_by_other" value="1"<?= $settings['publish_by_other'] === '1' ? ' checked' : '' ?>>
         <label class="form-check-label" for="publish_by_other">A person's own changeset must be published by someone else</label>
         <div class="form-text">Changesets from bots can always be published by any publisher.</div>
     </div>
+    </div>
+</section>
 
-    <fieldset class="mb-3">
-        <legend class="form-label fs-6">Contact form</legend>
-        <div class="mb-2">
-            <label class="form-label" for="contact_email">Email messages to</label>
+<section class="card card-outline card-primary mb-0" id="notifications">
+    <div class="card-header"><h2 class="card-title h6 mb-0"><i class="bi bi-bell me-1" aria-hidden="true"></i> Notifications</h2></div>
+    <div class="card-body">
+        <div class="mb-3">
+            <label class="form-label" for="contact_email">Send emails to</label>
             <input class="form-control" type="email" id="contact_email" name="contact_email" value="<?= h((string)$settings['contact_email']) ?>" aria-describedby="contact_email_help"<?= $mailEnabled ? '' : ' disabled' ?>>
-            <div class="form-text" id="contact_email_help"><?= $mailEnabled
-                ? 'Each message is also emailed here, with the sender as Reply-To. Never shown on the site. Empty: messages are only in Messages.'
-                : 'Email is off (no <code>SMTP_URL</code>): messages are only in Messages, with a Telegram notice when Telegram is set up.' ?></div>
+            <div class="form-text" id="contact_email_help">Contact form messages come in full, with the sender as Reply-To; the others as a short notice and a link. Never shown on the site.</div>
 <?php if (!$mailEnabled) : ?>
             <input type="hidden" name="contact_email" value="<?= h((string)$settings['contact_email']) ?>">
 <?php endif; ?>
         </div>
+        <div class="table-responsive">
+        <table class="table table-sm align-middle mb-2">
+            <caption class="visually-hidden">Where each notification goes</caption>
+            <thead><tr><th scope="col">When</th><th scope="col" class="text-center">Email</th><th scope="col" class="text-center">Telegram</th></tr></thead>
+            <tbody>
+<?php foreach (NotificationService::EVENTS as $event => $label) : ?>
+                <tr>
+                    <th scope="row" class="fw-normal"><?= h($label) ?></th>
+<?php foreach (['email' => $mailEnabled, 'telegram' => $telegramEnabled] as $channel => $on) : ?>
+                    <td class="text-center"><input class="form-check-input" type="checkbox" name="notify[<?= h($event) ?>][]" value="<?= h($channel) ?>"
+                        aria-label="<?= h($label . ': ' . ($channel === 'email' ? 'email' : 'Telegram')) ?>"<?= in_array($channel, $notify[$event], true) ? ' checked' : '' ?><?= $on ? '' : ' disabled' ?>></td>
+<?php endforeach; ?>
+                </tr>
+<?php endforeach; ?>
+            </tbody>
+        </table>
+        </div>
+        <div class="form-text mb-3">Untick both to turn a notification off. Telegram never gets who wrote or who paid: only what happened and a link.</div>
+        <dl class="row small mb-0">
+            <dt class="col-sm-3">Email</dt>
+            <dd class="col-sm-9">
+<?php if ($mailEnabled) : ?>
+                On<?= trim((string)$settings['contact_email']) === '' ? ', but no address above: nothing is emailed.' : '.' ?> People can also reset their password by email.
+                <button class="btn btn-sm btn-outline-secondary ms-1" formaction="/admin/settings/test-email" formnovalidate>Send me a test email</button>
+<?php else : ?>
+                Off: set <code>SMTP_URL</code> and <code>MAIL_FROM</code> in the app's environment. Until then, an admin resets passwords in People.
+<?php endif; ?>
+            </dd>
+            <dt class="col-sm-3">Telegram</dt>
+            <dd class="col-sm-9 mb-0">
+<?php if ($telegramEnabled) : ?>
+                On.
+                <button class="btn btn-sm btn-outline-secondary ms-1" formaction="/admin/settings/test-telegram" formnovalidate>Send a test message</button>
+<?php else : ?>
+                Off: set <code>TELEGRAM_BOT_TOKEN</code> and <code>TELEGRAM_CHAT_ID</code> in the app's environment.
+<?php endif; ?>
+            </dd>
+        </dl>
+    </div>
+</section>
+
+<section class="card card-outline card-primary mb-0" id="contact">
+    <div class="card-header"><h2 class="card-title h6 mb-0"><i class="bi bi-envelope me-1" aria-hidden="true"></i> Contact form</h2></div>
+    <div class="card-body">
+    <fieldset>
+        <legend class="visually-hidden">Contact form</legend>
         <div>
             <label class="form-label" for="contact_retention_days">Keep messages for (days)</label>
             <input class="form-control" type="number" min="1" max="3650" id="contact_retention_days" name="contact_retention_days" value="<?= h((string)$settings['contact_retention_days']) ?>" style="max-width: 8rem" aria-describedby="contact_retention_help">
@@ -96,8 +170,14 @@ $this->assign('title', 'Settings');
         </div>
     </fieldset>
 
-    <fieldset class="mb-3">
-        <legend class="form-label fs-6">Payments</legend>
+    </div>
+</section>
+
+<section class="card card-outline card-primary mb-0" id="payments">
+    <div class="card-header"><h2 class="card-title h6 mb-0"><i class="bi bi-credit-card me-1" aria-hidden="true"></i> Payments</h2></div>
+    <div class="card-body">
+    <fieldset>
+        <legend class="visually-hidden">Payments</legend>
         <div class="form-check">
             <input class="form-check-input" type="checkbox" id="payments_enabled" name="payments_enabled" value="1"<?= $settings['payments_enabled'] === '1' ? ' checked' : '' ?> aria-describedby="payments_help">
             <label class="form-check-label" for="payments_enabled">Accept payments</label>
@@ -107,34 +187,19 @@ $this->assign('title', 'Settings');
             <?= $stripeConfigured ? '' : 'Stripe isn\'t set up yet (<code>STRIPE_SECRET_KEY</code>): buttons can\'t be published until it is.' ?>
             <a href="/admin/payments">Prices and payments</a>.
         </div>
+        <div class="mt-3">
+            <label class="form-label" for="payments_new_period">Show payments as new in the menu for</label>
+            <select class="form-select" id="payments_new_period" name="payments_new_period" style="max-width: 16rem" aria-describedby="payments_new_period_help">
+<?php foreach (AdminBadges::PAYMENT_PERIODS as $key => $period) : ?>
+                <option value="<?= h($key) ?>"<?= $settings['payments_new_period'] === $key ? ' selected' : '' ?>><?= h($period['label']) ?></option>
+<?php endforeach; ?>
+            </select>
+            <div class="form-text" id="payments_new_period_help">Payments received in that time are counted on Payments in the menu and marked new in its list.</div>
+        </div>
     </fieldset>
-
-    <div class="form-text mb-3">These apply immediately, without a changeset.</div>
-    <button class="btn btn-primary">Save</button>
-</form>
-
-<section class="card card-body mt-4" style="max-width: 40rem">
-    <h2 class="h5">Email and notifications</h2>
-    <p class="text-body-secondary small">Set in the app's environment (see the deployment files in deploy/ and compose.prod.yaml), not here.</p>
-    <dl class="row mb-0">
-        <dt class="col-sm-4">Email</dt>
-        <dd class="col-sm-8">
-<?php if ($mailEnabled) : ?>
-            On: people can reset their password by email.
-            <form method="post" action="/admin/settings/test-email" class="mt-1"><input type="hidden" name="_csrfToken" value="<?= h($this->getRequest()->getAttribute('csrfToken')) ?>"><button class="btn btn-sm btn-outline-secondary">Send me a test email</button></form>
-<?php else : ?>
-            Off: set <code>SMTP_URL</code> and <code>MAIL_FROM</code>. Until then, an admin resets passwords in People.
-<?php endif; ?>
-        </dd>
-        <dt class="col-sm-4">Telegram</dt>
-        <dd class="col-sm-8">
-<?php if ($telegramEnabled) : ?>
-            On: a message when a changeset is ready for review, when one is published, and when the contact form receives a message (its kind and a link only).
-            <form method="post" action="/admin/settings/test-telegram" class="mt-1"><input type="hidden" name="_csrfToken" value="<?= h($this->getRequest()->getAttribute('csrfToken')) ?>"><button class="btn btn-sm btn-outline-secondary">Send a test message</button></form>
-<?php else : ?>
-            Off: set <code>TELEGRAM_BOT_TOKEN</code> and <code>TELEGRAM_CHAT_ID</code>.
-<?php endif; ?>
-        </dd>
-    </dl>
+    </div>
 </section>
-<p class="mt-3"><a href="/admin/system">System information</a>: versions, database, storage and packages.</p>
+</div>
+</div>
+<div class="mt-4"><button class="btn btn-primary"><i class="bi bi-check2" aria-hidden="true"></i> Save</button></div>
+</form>

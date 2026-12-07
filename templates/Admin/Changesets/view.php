@@ -19,20 +19,13 @@ $warnings = array_filter($checks, fn ($c) => $c['level'] === 'warning');
 $isCurrent = $currentChangeset && (int)$currentChangeset->get('id') === $id;
 $stateBadge = ['open' => 'secondary', 'in_review' => 'info', 'published' => 'success', 'abandoned' => 'dark'][$changeset->get('state')] ?? 'secondary';
 ?>
-<div class="d-flex flex-wrap gap-2 align-items-start mb-3">
-    <div>
-        <h1 class="h3 mb-1"><?= h($changeset->get('title')) ?> <span class="badge text-bg-<?= $stateBadge ?> align-middle"><?= h(str_replace('_', ' ', $changeset->get('state'))) ?></span></h1>
-        <div class="text-body-secondary">Changeset <?= $id ?> by <?= h($authorName) ?>, <?= h($changeset->get('created')?->format('Y-m-d H:i')) ?></div>
-<?php if ($changeset->get('description')) : ?>
-        <p class="mt-2 mb-0"><?= nl2br(h($changeset->get('description'))) ?></p>
-<?php endif; ?>
-    </div>
-    <div class="ms-auto d-flex flex-wrap gap-2 align-items-start">
-<?php if ($editable && $canPublish && $publishRefusal) : ?>
-        <p class="w-100 text-body-secondary small mb-0 order-last"><?= h($publishRefusal) ?></p>
-<?php endif; ?>
+<?php
+$this->assign('heading', h($changeset->get('title')) . ' <span class="badge rounded-pill text-bg-' . $stateBadge . ' align-middle fs-6">' . h(str_replace('_', ' ', $changeset->get('state'))) . '</span>');
+$this->assign('subtitle', h(sprintf('Changeset %d by %s, %s', $id, $authorName, $changeset->get('created')?->format('Y-m-d H:i'))));
+$this->start('actions');
+?>
 <?php if ($editable) : ?>
-        <a class="btn btn-outline-primary" href="/admin/preview/<?= $id ?>/" target="_blank" rel="noopener">Preview</a>
+        <a class="btn btn-outline-primary" href="/admin/preview/<?= $id ?>/" target="_blank" rel="noopener"><i class="bi bi-eye" aria-hidden="true"></i> Preview</a>
 <?php if (!$isCurrent) : ?>
         <form method="post" action="/admin/changesets/<?= $id ?>/select"><?= $csrf ?><button class="btn btn-outline-secondary">Work in this changeset</button></form>
 <?php endif; ?>
@@ -41,7 +34,7 @@ $stateBadge = ['open' => 'secondary', 'in_review' => 'info', 'published' => 'suc
 <?php endif; ?>
 <?php if ($canPublish) : ?>
         <form method="post" action="/admin/changesets/<?= $id ?>/publish" onsubmit="return confirm('Publish these changes to the live site?')">
-            <?= $csrf ?><button class="btn btn-success"<?= $publishRefusal ? ' disabled title="' . h($publishRefusal) . '"' : ($errors ? ' disabled title="Fix the errors first"' : '') ?>>Publish</button>
+            <?= $csrf ?><button class="btn btn-success"<?= $publishRefusal ? ' disabled title="' . h($publishRefusal) . '"' : ($errors ? ' disabled title="Fix the errors first"' : '') ?>><i class="bi bi-send" aria-hidden="true"></i> Publish</button>
         </form>
 <?php endif; ?>
         <form method="post" action="/admin/changesets/<?= $id ?>/abandon" onsubmit="return confirm('Abandon this changeset? Nothing in it will be published.')">
@@ -49,15 +42,20 @@ $stateBadge = ['open' => 'secondary', 'in_review' => 'info', 'published' => 'suc
         </form>
 <?php elseif ($publish && $canPublish) : ?>
         <form method="post" action="/admin/publishes/<?= (int)$publish->get('id') ?>/revert">
-            <?= $csrf ?><button class="btn btn-outline-warning">Revert…</button>
+            <?= $csrf ?><button class="btn btn-outline-warning"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Revert…</button>
         </form>
 <?php endif; ?>
-    </div>
-</div>
+<?php $this->end(); ?>
+<?php if ($changeset->get('description')) : ?>
+<p class="mb-3"><?= nl2br(h($changeset->get('description'))) ?></p>
+<?php endif; ?>
+<?php if ($editable && $canPublish && $publishRefusal) : ?>
+<div class="callout callout-info mb-4"><?= h($publishRefusal) ?></div>
+<?php endif; ?>
 
 <?php if ($editable && $checks) : ?>
-<div class="card mb-4">
-    <div class="card-header"><?= count($errors) ?> error(s), <?= count($warnings) ?> warning(s)<?= $errors ? ' — errors block publishing' : '' ?></div>
+<div class="card card-outline card-<?= $errors ? 'danger' : 'warning' ?> mb-4">
+    <div class="card-header"><h2 class="card-title h6 mb-0"><?= count($errors) ?> error(s), <?= count($warnings) ?> warning(s)<?= $errors ? ' — errors block publishing' : '' ?></h2></div>
     <ul class="list-group list-group-flush">
 <?php foreach ($checks as $check) : ?>
         <li class="list-group-item check-<?= h($check['level']) ?>">
@@ -67,10 +65,10 @@ $stateBadge = ['open' => 'secondary', 'in_review' => 'info', 'published' => 'suc
     </ul>
 </div>
 <?php elseif ($editable) : ?>
-<div class="alert alert-success">All checks pass.</div>
+<div class="callout callout-success mb-4"><i class="bi bi-check-circle" aria-hidden="true"></i> All checks pass.</div>
 <?php endif; ?>
 
-<h2 class="h5">Changes (<?= count($items) ?>)</h2>
+<h2 class="h5 mb-3">Changes <span class="badge rounded-pill text-bg-secondary align-middle"><?= count($items) ?></span></h2>
 <?php if (!$items) : ?>
 <p class="text-body-secondary">No changes yet. Edit <a href="/admin/pages">pages</a>, <a href="/admin/menus/main">menus</a> or <a href="/admin/library">media</a> while working in this changeset.</p>
 <?php endif; ?>

@@ -7,12 +7,12 @@ AI agents write pages, posts, menus and media as drafts grouped in **changesets*
 - Project page: [www.colddiver.com/projects/imprimatur](https://www.colddiver.com/projects/imprimatur/)
 - Architecture: [docs/architecture.md](docs/architecture.md)
 - Agent API: [docs/agent-api.md](docs/agent-api.md)
-- Stack: CakePHP 5.4, PHP 8.5, SQLite (through the ORM), Markdown, Bootstrap 5.3
+- Stack: CakePHP 5.4, PHP 8.5, SQLite (through the ORM), Markdown, Bootstrap 5.3 (the admin: AdminLTE 4)
 - Runs as one Docker image: public site on port 8080, admin and agent API on port 8081
 - Imports an existing WordPress site
 - License: [AGPL-3.0-or-later](LICENSE)
 
-**Status:** ready to deploy and start migrating. Admin with TOTP sign-in, lockout and password reset by email, roles, changeset review (rendered and Markdown diffs, conflict resolution) and publishing, drag-and-drop page tree and menus, a media library with usage and clean-up; payments such as donations or tips through Stripe Checkout (Admin → Payments, the `payment` component); Telegram notifications; the agent API ([docs/agent-api.md](docs/agent-api.md)) with an audit log; WordPress import (Admin → Import, `bin/cake wordpress_import`, or the API); nightly backups. WYSIWYG page editor (Milkdown) with a Markdown view. Posts (news, articles) with dates, tags, a `posts` list and an Atom feed per page.
+**Status:** ready to deploy and start migrating. Admin with TOTP sign-in, lockout and password reset by email, roles, changeset review (rendered and Markdown diffs, conflict resolution) and publishing, drag-and-drop page tree and menus, a media library with usage and clean-up; payments such as donations or tips through Stripe Checkout (Admin → Payments, the `payment` component); notifications by email and Telegram, chosen per event in Settings; the agent API ([docs/agent-api.md](docs/agent-api.md)) with an audit log; WordPress import (Admin → Import, `bin/cake wordpress_import`, or the API); nightly backups. WYSIWYG page editor (Milkdown) with a Markdown view. Posts (news, articles) with dates, tags, a `posts` list and an Atom feed per page.
 
 ## Development
 
@@ -63,9 +63,9 @@ How to work on the code, and the rules it follows: [CONTRIBUTING.md](CONTRIBUTIN
 | `DATABASE_URL` | SQLite in `DATA_DIR/db` | Another database, for example `mysql://user:pass@host/imprimatur` |
 | `SECURITY_SALT` | generated in `DATA_DIR/secrets` | Set it only to supply your own |
 | `BACKUPS_TO_KEEP` | `10` | Pre-migration database copies kept |
-| `SMTP_URL` | none | Outgoing email, e.g. `smtp://user:pass@smtp.example.com:587?tls=true`. Enables password reset by email |
+| `SMTP_URL` | none | Outgoing email, e.g. `smtp://user:pass@smtp.example.com:587?tls=true`. Enables password reset and notifications by email |
 | `MAIL_FROM` | `imprimatur@localhost` | Sender address of those emails |
-| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | none | Telegram messages when a changeset is ready for review and when one is published |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | none | Telegram notifications (changesets to review and published, contact messages, payments), chosen per event in Settings |
 | `STRIPE_SECRET_KEY` | none | Needed for payments, which are then turned on in Settings ("Accept payments"). `sk_live_…`, or a restricted key with Products and Prices read, Checkout Sessions write; `sk_test_…` to try it out |
 | `STRIPE_WEBHOOK_SECRET` | none | Signing secret (`whsec_…`) of the Stripe webhook endpoint `<SITE_URL>/_stripe/webhook`. Without it, payments don't show up in Admin → Payments |
 | `MAP_TILE_URL` | OpenStreetMap's tiles | Tile server of the `map` component (`https://…/{z}/{x}/{y}.png`). Visitors' browsers load the live map's tiles from it (so a privacy policy should mention it); the server also makes each map's still image, shown until the map loads, from a few tiles, once. `none` turns maps off: they become links to the places. Check the tile server's usage policy |

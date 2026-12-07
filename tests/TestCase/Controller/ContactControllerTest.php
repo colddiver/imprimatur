@@ -186,6 +186,32 @@ class ContactControllerTest extends ContentTestCase
         $this->assertResponseNotContains('owner@example.test', 'the recipient is never on the page');
     }
 
+    public function testMessagesGoOnlyWhereSettingsSay(): void
+    {
+        Configure::write('Imprimatur.mail.enabled', true);
+        $settings = new SettingsService();
+        $settings->set('contact_email', 'owner@example.test');
+        $settings->set('notify_message', 'telegram');
+        $this->send($this->form());
+        $this->assertResponseCode(303);
+        $this->assertNoMailSent();
+        $this->assertCount(1, $this->telegram);
+
+        (new SettingsService())->set('notify_message', 'email');
+        $this->telegram = [];
+        $this->send($this->form(['email' => 'grace@example.com']));
+        $this->assertResponseCode(303);
+        $this->assertMailCount(1);
+        $this->assertSame([], $this->telegram);
+
+        (new SettingsService())->set('notify_message', '');
+        $this->send($this->form(['email' => 'linus@example.com']));
+        $this->assertResponseCode(303);
+        $this->assertMailCount(1, 'off: no new email');
+        $this->assertSame([], $this->telegram);
+        $this->assertSame(3, $this->messages(), 'every message is still saved');
+    }
+
     public function testInvalidFieldsComeBackWithErrorsAndTheTextKept(): void
     {
         $this->send($this->form(['email' => 'nope', 'message' => '<script>x</script> hi there']));
@@ -379,5 +405,40 @@ class ContactControllerTest extends ContentTestCase
         $this->door('admin');
         $this->post('/admin/settings', ['site_name' => 'Site', 'contact_email' => 'not an address']);
         $this->assertSame('owner@example.test', (new SettingsService())->get('contact_email'));
+    }
+
+    public function testSettingsChooseWhereEachNotificationGoes(): void
+    {
+        Configure::write('Imprimatur.mail.enabled', true);
+        $this->signIn('admin');
+        $this->enableCsrfToken();
+        $this->door('admin');
+        $this->get('/admin/settings');
+        $this->assertResponseContains('name="notify[review][]" value="telegram"');
+        $this->assertResponseContains('aria-label="A changeset is ready for review: Telegram" checked');
+        $this->assertResponseContains('aria-label="A changeset is ready for review: email">', 'email not chosen by default');
+
+        $this->enableCsrfToken();
+        $this->door('admin');
+        $this->post('/admin/settings', ['site_name' => 'Site', 'notify' => [
+            'review' => ['email', 'telegram'], 'message' => ['email'], 'payment' => ['bogus'],
+        ]]);
+        $this->assertRedirect('/admin/settings');
+        $settings = new SettingsService();
+        $this->assertSame('email,telegram', $settings->get('notify_review'));
+        $this->assertSame('', $settings->get('notify_published'), 'nothing ticked: off');
+        $this->assertSame('email', $settings->get('notify_message'));
+        $this->assertSame('', $settings->get('notify_payment'));
+
+        // A channel that isn't configured shows disabled and keeps what was chosen.
+        Configure::write('Imprimatur.telegram', ['token' => '', 'chatId' => '']);
+        $this->enableCsrfToken();
+        $this->door('admin');
+        $this->get('/admin/settings');
+        $this->assertResponseContains('aria-label="A changeset is ready for review: Telegram" checked disabled');
+        $this->enableCsrfToken();
+        $this->door('admin');
+        $this->post('/admin/settings', ['site_name' => 'Site', 'notify' => ['review' => ['email']]]);
+        $this->assertSame('email,telegram', (new SettingsService())->get('notify_review'));
     }
 }

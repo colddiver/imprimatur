@@ -7,10 +7,10 @@
  * @var list<array{id: int, title: string, path: string|null}> $pages
  */
 $this->assign('title', 'Menu: ' . $name);
+$this->assign('heading', 'Menus');
 ?>
-<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
-    <h1 class="h3 mb-0">Menus</h1>
-    <ul class="nav nav-pills ms-3">
+<div class="mb-3">
+    <ul class="nav nav-pills">
 <?php foreach ($menus as $menu) : ?>
         <li class="nav-item"><a class="nav-link<?= $menu === $name ? ' active' : '' ?>" href="/admin/menus/<?= h($menu) ?>"><?= h($menu) ?></a></li>
 <?php endforeach; ?>
@@ -18,7 +18,7 @@ $this->assign('title', 'Menu: ' . $name);
 </div>
 <div class="row g-4">
     <div class="col-lg-7">
-        <form method="post">
+        <form method="post" class="card card-outline card-primary card-body">
             <input type="hidden" name="_csrfToken" value="<?= h($this->getRequest()->getAttribute('csrfToken')) ?>">
             <div id="menu-builder" class="mb-2" hidden
                 data-pages="<?= h((string)json_encode(array_map(fn($p) => ['id' => $p['id'], 'title' => $p['title']], $pages))) ?>"></div>
@@ -31,12 +31,13 @@ $this->assign('title', 'Menu: ' . $name);
         </form>
     </div>
     <div class="col-lg-5">
-        <h2 class="h6">Pages</h2>
-        <ul class="list-unstyled small">
+        <section class="card"><div class="card-header"><h2 class="card-title h6 mb-0">Pages</h2></div>
+        <ul class="list-unstyled small card-body mb-0">
 <?php foreach ($pages as $page) : ?>
             <li><code>page:<?= (int)$page['id'] ?></code> <?= h($page['title']) ?> <span class="text-body-secondary"><?= h((string)$page['path']) ?></span></li>
 <?php endforeach; ?>
         </ul>
+        </section>
     </div>
 </div>
 <?php $this->append('script'); ?>

@@ -95,18 +95,19 @@ class ContactService
     }
 
     /**
-     * Telegram (kind and link only) and email (the whole message) when they are configured.
-     * Neither can lose the message: it is already saved, and failures are only logged.
+     * Telegram (kind and link only) and email (the whole message), as chosen in Settings and when
+     * they are configured. Neither can lose the message: it is already saved, and failures are
+     * only logged.
      */
     private function deliver(EntityInterface $message): void
     {
         $subject = ContactForm::SUBJECTS[(string)$message->get('subject')] ?? (string)$message->get('subject');
         $this->notifications->contactMessage((int)$message->get('id'), $subject);
 
-        $to = trim((string)$this->settings->get('contact_email'));
-        if (!Configure::read('Imprimatur.mail.enabled') || $to === '') {
+        if (!$this->notifications->wants('message', 'email')) {
             return;
         }
+        $to = $this->notifications->emailAddress();
         $name = (string)$message->get('name');
         $email = (string)$message->get('email');
         $admin = rtrim((string)Configure::read('Imprimatur.adminUrl'), '/');

@@ -14,10 +14,8 @@ $error = function (string $field) use ($errors): string {
     return $messages ? '<div class="invalid-feedback d-block">' . h(implode(' ', $messages)) . '</div>' : '';
 };
 ?>
-<div class="card mx-auto" style="max-width: 28rem">
-    <div class="card-body">
-        <h1 class="h4">Create the first admin</h1>
-        <p class="text-body-secondary">This link works once. After signing in you will scan a QR code with an authenticator app; every sign-in needs its code.</p>
+        <h1 class="h5 text-center mb-2">Create the first admin</h1>
+        <p class="login-box-msg small text-body-secondary">This link works once. After signing in you will scan a QR code with an authenticator app; every sign-in needs its code.</p>
         <?= $error('token') ?>
         <form method="post">
             <input type="hidden" name="_csrfToken" value="<?= h($this->getRequest()->getAttribute('csrfToken')) ?>">
@@ -27,5 +25,3 @@ $error = function (string $field) use ($errors): string {
             <div class="mb-3"><label class="form-label" for="password_confirm">Password again</label><input class="form-control" type="password" id="password_confirm" name="password_confirm" required autocomplete="new-password"><?= $error('password_confirm') ?></div>
             <button class="btn btn-primary w-100" type="submit">Create the account</button>
         </form>
-    </div>
-</div>

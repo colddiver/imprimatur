@@ -6,6 +6,7 @@ namespace App\Controller\Admin;
 use App\Payment\PaymentException;
 use App\Payment\PriceCatalog;
 use App\Payment\StripeClient;
+use App\Service\AdminBadges;
 use App\Service\PageCacheService;
 use App\Service\SettingsService;
 use App\Site\SiteStateFactory;
@@ -49,6 +50,7 @@ class PaymentsController extends AdminController
             }
         }
         $settings = new SettingsService();
+        $badges = new AdminBadges($settings);
         $state = (new SiteStateFactory())->published();
         $pagePaths = [];
         foreach ($state->visibleNodes() as $node) {
@@ -68,6 +70,8 @@ class PaymentsController extends AdminController
             'payments' => $payments,
             'totals' => $totals,
             'pagePaths' => $pagePaths,
+            'newSince' => $badges->paymentsSince(),
+            'newPeriod' => AdminBadges::PAYMENT_PERIODS[$badges->paymentPeriod()]['label'],
         ]);
     }
 

@@ -14,9 +14,12 @@
  * @var array<string, int> $totals Net paid amounts by currency, over the payments listed.
  * @var array<int, string> $pagePaths
  * @var bool $paymentsEnabled On in Settings (set for every admin page).
+ * @var \Cake\I18n\DateTime $newSince Payments received since then are flagged as new.
+ * @var string $newPeriod The period that makes them new, in words.
  */
 
 use App\Payment\Money;
+use App\Service\AdminBadges;
 
 $this->assign('title', 'Payments');
 $csrf = h($this->getRequest()->getAttribute('csrfToken'));
@@ -29,14 +32,13 @@ $statusBadge = [
 ];
 $dashboard = fn(bool $live): string => 'https://dashboard.stripe.com/' . ($live ? '' : 'test/');
 ?>
-<h1 class="h3 mb-3">Payments</h1>
 <?php if (!$paymentsEnabled) : ?>
-<div class="alert alert-warning">Payments are <strong>off</strong>: payment buttons aren't shown on the site. Turn them on in <a href="/admin/settings">Settings</a>.</div>
+<div class="callout callout-warning">Payments are <strong>off</strong>: payment buttons aren't shown on the site. Turn them on in <a href="/admin/settings">Settings</a>.</div>
 <?php endif; ?>
-<p class="text-body-secondary">Payment buttons (donations, tips…) send people to Stripe's own payment page; card details never reach this server. Who paid stays in Stripe: here you see amounts, and a link to each payment in Stripe.</p>
+<?php $this->assign('subtitle', 'Payment buttons (donations, tips…) send people to Stripe\'s own payment page; card details never reach this server. Who paid stays in Stripe: here you see amounts, and a link to each payment in Stripe.'); ?>
 
 <section class="card mb-4">
-    <h2 class="card-header h6 mb-0">Stripe</h2>
+    <div class="card-header"><h2 class="card-title h6 mb-0"><i class="bi bi-stripe" aria-hidden="true"></i> Stripe</h2></div>
     <dl class="card-body row mb-0">
         <dt class="col-sm-3">Secret key</dt>
         <dd class="col-sm-9">
@@ -67,7 +69,7 @@ $dashboard = fn(bool $live): string => 'https://dashboard.stripe.com/' . ($live 
 
 <section class="card mb-4">
     <div class="card-header d-flex align-items-center">
-        <h2 class="h6 mb-0">Prices the site may charge</h2>
+        <h2 class="card-title h6 mb-0">Prices the site may charge</h2>
 <?php if ($configured && $prices) : ?>
         <form method="post" action="/admin/payments/refresh" class="ms-auto">
             <input type="hidden" name="_csrfToken" value="<?= $csrf ?>">
@@ -126,8 +128,17 @@ $dashboard = fn(bool $live): string => 'https://dashboard.stripe.com/' . ($live 
     </div>
 </section>
 
-<section class="card">
-    <h2 class="card-header h6 mb-0">Received</h2>
+<?php
+$newCount = count(array_filter($payments, fn($p): bool => in_array($p->get('status'), AdminBadges::RECEIVED, true) && $p->get('created') >= $newSince));
+?>
+<section class="card card-outline card-success">
+    <div class="card-header d-flex align-items-center gap-2">
+        <h2 class="card-title h6 mb-0">Received</h2>
+<?php if ($newCount) : ?>
+        <span class="badge rounded-pill text-bg-success"><?= $newCount ?> new</span>
+<?php endif; ?>
+        <span class="ms-auto small text-body-secondary">New: received in <?= h($newPeriod) ?> (<a href="/admin/settings#payments">Settings</a>)</span>
+    </div>
     <div class="card-body">
 <?php if (!$payments) : ?>
         <p class="text-body-secondary mb-0">No payments yet.</p>
@@ -145,7 +156,7 @@ $dashboard = fn(bool $live): string => 'https://dashboard.stripe.com/' . ($live 
     $status = (string)$payment->get('status');
     ?>
                 <tr>
-                    <td class="small"><?= h($payment->get('created')?->format('Y-m-d H:i')) ?></td>
+                    <td class="small text-nowrap"><?= h($payment->get('created')?->format('Y-m-d H:i')) ?><?= in_array($status, AdminBadges::RECEIVED, true) && $payment->get('created') >= $newSince ? ' <span class="badge rounded-pill text-bg-success">new</span>' : '' ?></td>
                     <td><?= h((string)$payment->get('purpose')) ?></td>
                     <td><?= h(Money::format((int)$payment->get('amount'), (string)$payment->get('currency'))) ?>
                         <?= (int)$payment->get('amount_refunded') > 0 ? '<span class="small text-body-secondary">(' . h(Money::format((int)$payment->get('amount_refunded'), (string)$payment->get('currency'))) . ' refunded)</span>' : '' ?></td>

@@ -6,6 +6,7 @@ namespace App\Controller\Admin;
 use App\Contact\ContactService;
 use App\Notification\NotificationService;
 use App\Payment\StripeClient;
+use App\Service\AdminBadges;
 use App\Service\PageCacheService;
 use App\Service\SettingsService;
 use App\Service\SiteIconException;
@@ -60,6 +61,8 @@ class SettingsController extends AdminController
             }
             $values['publish_by_other'] = $this->request->getData('publish_by_other') ? '1' : '';
             $values['payments_enabled'] = $this->request->getData('payments_enabled') ? '1' : '';
+            $period = (string)$this->request->getData('payments_new_period');
+            $values['payments_new_period'] = isset(AdminBadges::PAYMENT_PERIODS[$period]) ? $period : 'week';
 
             $contactEmail = trim((string)$this->request->getData('contact_email'));
             if ($contactEmail !== '' && (mb_strlen($contactEmail) > 254 || !Validation::email($contactEmail))) {
@@ -70,6 +73,21 @@ class SettingsController extends AdminController
             $values['contact_email'] = $contactEmail;
             $days = (int)$this->request->getData('contact_retention_days');
             $values['contact_retention_days'] = (string)($days >= 1 && $days <= 3650 ? $days : ContactService::DEFAULT_RETENTION_DAYS);
+
+            // Where each notification goes. A channel that isn't configured can't be ticked (its
+            // boxes are disabled), so it keeps what was chosen before.
+            $notifications = new NotificationService();
+            $available = ['email' => $notifications->mailEnabled(), 'telegram' => $notifications->enabled()];
+            $posted = (array)$this->request->getData('notify');
+            foreach (array_keys(NotificationService::EVENTS) as $event) {
+                $ticked = array_map('strval', (array)($posted[$event] ?? []));
+                $before = $notifications->chosen($event);
+                $channels = array_filter(
+                    NotificationService::CHANNELS,
+                    fn(string $c): bool => $available[$c] ? in_array($c, $ticked, true) : in_array($c, $before, true),
+                );
+                $values['notify_' . $event] = implode(',', $channels);
+            }
             $theme = (string)$this->request->getData('theme');
             $values['theme'] = isset(ThemeRegistry::all()[$theme]) ? $theme : (string)$settings->get('theme');
 
@@ -121,7 +139,12 @@ class SettingsController extends AdminController
         $this->set('colors', SiteRenderer::colors(ThemeRegistry::active(), $settings)->values());
         $this->set('colorSpecs', ThemeRegistry::active()->colors);
         $this->set('mailEnabled', (bool)Configure::read('Imprimatur.mail.enabled'));
-        $this->set('telegramEnabled', (new NotificationService())->enabled());
+        $notifications = new NotificationService();
+        $this->set('telegramEnabled', $notifications->enabled());
+        $this->set('notify', array_combine(
+            array_keys(NotificationService::EVENTS),
+            array_map(fn(string $event): array => $notifications->chosen($event), array_keys(NotificationService::EVENTS)),
+        ));
         $this->set('stripeConfigured', StripeClient::fromConfig() !== null);
         $this->set('iconVersion', $icon->version());
 

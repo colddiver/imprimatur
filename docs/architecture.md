@@ -226,8 +226,10 @@ review. A person then reviews and publishes it in the admin. The full reference 
 [agent-api.md](agent-api.md).
 
 Notifications: when a changeset is submitted or published, and when the contact form receives a
-message or a payment arrives, a Telegram bot can post to a chat (`TELEGRAM_BOT_TOKEN`,
-`TELEGRAM_CHAT_ID`), with a link and nothing personal.
+message or a payment arrives. Settings chooses, for each of these, email (to the address set there,
+when `SMTP_URL` is set), Telegram (a bot posting to one chat: `TELEGRAM_BOT_TOKEN`,
+`TELEGRAM_CHAT_ID`), both or neither. Telegram gets a link and nothing personal; by default
+everything goes to Telegram and contact messages by email too.
 
 ## Admin
 
@@ -243,8 +245,12 @@ message or a payment arrives, a Telegram bot can post to a chat (`TELEGRAM_BOT_T
 - **Media library**, contact form **messages**, **users and bots**, **audit log**, **settings**,
   **payments**, **import** (WordPress) and **system** information (versions, migrations, disk space,
   backups, packages; no secrets).
-- The admin has its own plain Bootstrap look, independent of the public theme, so changing the
-  site's theme never breaks the admin. The editor is the only part that needs a JavaScript build,
+- The admin has its own look, AdminLTE 4 on Bootstrap 5.3 with Bootstrap Icons and the Source
+  Sans 3 font, all served from `webroot/` (no CDN), independent of the public theme, so changing the
+  site's theme never breaks the admin. A sidebar groups the pages by subject (content, visitors,
+  site, access, system) and flags what needs attention with badges: changesets ready for review,
+  pages changed in one's changeset, messages to handle, and payments received lately (the period
+  is a setting). `/admin` is an overview; the changesets are listed at `/admin/changesets`. The editor is the only part that needs a JavaScript build,
   done in the image's `assets` stage, so neither Node nor npm ships in the image.
 
 ## Themes: content and look kept apart
@@ -371,8 +377,8 @@ The `contact-form` component puts a form on a page:
     the address is stored, for that hour.
 - **CSRF:** the form is on cached pages, which can't carry a session token. The signed, single-use
   challenge plays that part, and a post whose `Origin` or `Referer` names another host is refused.
-- **Delivery:** every message is saved, then announced on Telegram (subject and a link) and, when
-  SMTP is set, emailed to the address in Settings, with the sender as Reply-To. That address never
+- **Delivery:** every message is saved, then, as chosen in Settings, announced on Telegram (subject
+  and a link) and emailed to the address in Settings, with the sender as Reply-To. That address never
   appears on the site. A failed notification never loses the message.
 - **Messages** are deleted after the retention period set in Settings (90 days by default).
 

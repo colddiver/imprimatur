@@ -49,16 +49,17 @@ $render = function (array $branch, ?int $parentId = null) use (&$render, $change
     return $html . '</ul>';
 };
 ?>
-<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
-    <h1 class="h3 mb-0">Pages</h1>
-    <span class="text-body-secondary"><?= $currentChangeset ? 'as they will be after this changeset' : 'as they are live' ?></span>
-    <a class="btn btn-primary ms-auto" href="/admin/pages/add">New page</a>
-</div>
+<?php
+$this->assign('subtitle', $currentChangeset ? 'As they will be after this changeset.' : 'As they are live.');
+$this->start('actions');
+?>
+    <a class="btn btn-primary" href="/admin/pages/add"><i class="bi bi-plus-lg" aria-hidden="true"></i> New page</a>
+<?php $this->end(); ?>
 <?php if (!$tree) : ?>
-<div class="alert alert-info">No pages yet. Create a page with the slug <code>home</code> at the top level: it becomes the home page.</div>
+<div class="callout callout-info">No pages yet. Create a page with the slug <code>home</code> at the top level: it becomes the home page.</div>
 <?php else : ?>
 <p class="small text-body-secondary">Drag a page by <span aria-hidden="true">⠿</span> to reorder it, or onto another page's list to make it a subpage. Moves go into the changeset. <span class="d-none" id="tree-status" role="status"></span></p>
-<div class="card"><div class="card-body tree" id="page-tree" data-csrf="<?= $csrf ?>"><?= $render($tree) ?></div></div>
+<div class="card card-outline card-primary"><div class="card-body tree" id="page-tree" data-csrf="<?= $csrf ?>"><?= $render($tree) ?></div></div>
 <?php $this->append('script'); ?>
     <script src="/js/admin/sortable.min.js" defer></script>
     <script src="/js/admin/tree.js" defer></script>

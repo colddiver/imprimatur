@@ -9,6 +9,7 @@ use App\Service\ChangesetException;
 use App\Service\ChangesetReview;
 use App\Service\CheckRunner;
 use App\Service\PublishService;
+use App\Site\SiteStateFactory;
 use Cake\Datasource\FactoryLocator;
 use Cake\Http\Response;
 
@@ -17,9 +18,16 @@ use Cake\Http\Response;
  */
 class ChangesetsController extends AdminController
 {
-    public function index(): ?Response
+    /**
+     * Changesets waiting for review, open ones, and recent publishes.
+     */
+    public function index(): void
     {
-        return $this->redirect('/admin');
+        $changesets = FactoryLocator::get('Table')->get('Changesets');
+        $this->set('inReview', $changesets->find()->where(['state' => 'in_review'])->orderBy(['submitted' => 'DESC'])->all());
+        $this->set('open', $changesets->find()->where(['state' => 'open'])->orderBy(['modified' => 'DESC'])->all());
+        $this->set('published', $changesets->find()->where(['state' => 'published'])->orderBy(['published' => 'DESC'])->limit(15)->all());
+        $this->set('pageCount', count((new SiteStateFactory())->published()->visibleNodes()));
     }
 
     public function add(): ?Response
@@ -33,7 +41,7 @@ class ChangesetsController extends AdminController
                 $this->author(),
             );
         } catch (ChangesetException $e) {
-            return $this->failed($e, '/admin');
+            return $this->failed($e, '/admin/changesets');
         }
         $this->selectChangeset((int)$changeset->get('id'));
         $this->Flash->success('Changeset created. Edits to pages, menus and media now go into it.');
@@ -61,7 +69,7 @@ class ChangesetsController extends AdminController
         try {
             $this->changesets->editable((int)$id);
         } catch (ChangesetException $e) {
-            return $this->failed($e, '/admin');
+            return $this->failed($e, '/admin/changesets');
         }
         $this->selectChangeset((int)$id);
         $this->Flash->success('You are now working in this changeset.');
@@ -95,7 +103,7 @@ class ChangesetsController extends AdminController
             return $this->failed($e, '/admin/changesets/' . (int)$id);
         }
 
-        return $this->redirect('/admin');
+        return $this->redirect('/admin/changesets');
     }
 
     public function publish(string $id): ?Response

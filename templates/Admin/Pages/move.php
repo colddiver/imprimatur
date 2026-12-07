@@ -5,9 +5,9 @@
  * @var array<string, string> $parents
  */
 $this->assign('title', 'Move: ' . $node->title);
+$this->assign('heading', 'Move “' . h($node->title) . '”');
 ?>
-<h1 class="h3">Move “<?= h($node->title) ?>”</h1>
-<form method="post" class="card card-body" style="max-width: 32rem">
+<form method="post" class="card card-outline card-primary card-body" style="max-width: 32rem">
     <input type="hidden" name="_csrfToken" value="<?= h($this->getRequest()->getAttribute('csrfToken')) ?>">
     <div class="mb-3">
         <label class="form-label" for="parent_id">New parent</label>

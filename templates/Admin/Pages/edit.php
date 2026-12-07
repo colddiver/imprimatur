@@ -18,12 +18,12 @@ $isNew = empty($page['id']);
 $pattern ??= null;
 $this->assign('title', $isNew ? (($page['type'] ?? 'page') === 'post' ? 'New post' : 'New page') : 'Edit: ' . $page['title']);
 ?>
-<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
-    <h1 class="h3 mb-0"><?= $isNew ? (($page['type'] ?? 'page') === 'post' ? 'New post' : 'New page') : h($page['title']) ?></h1>
+<?php $this->assign('heading', $isNew ? (($page['type'] ?? 'page') === 'post' ? 'New post' : 'New page') : h($page['title'])); ?>
 <?php if ($path && $currentChangeset) : ?>
-    <a class="btn btn-outline-primary ms-auto" href="/admin/preview/<?= (int)$currentChangeset->get('id') . h($path) ?>" target="_blank" rel="noopener">Preview this page</a>
+<?php $this->start('actions'); ?>
+    <a class="btn btn-outline-primary" href="/admin/preview/<?= (int)$currentChangeset->get('id') . h($path) ?>" target="_blank" rel="noopener"><i class="bi bi-eye" aria-hidden="true"></i> Preview this page</a>
+<?php $this->end(); ?>
 <?php endif; ?>
-</div>
 <?php if ($isNew && $patterns) : ?>
 <nav class="mb-3 small" aria-label="Start from a pattern">
     Start from:
@@ -38,13 +38,14 @@ $this->assign('title', $isNew ? (($page['type'] ?? 'page') === 'post' ? 'New pos
 </nav>
 <?php endif; ?>
 <?php if (!$currentChangeset) : ?>
-<div class="alert alert-info">Saving starts a new changeset. Nothing goes live until it is published.</div>
+<div class="callout callout-info">Saving starts a new changeset. Nothing goes live until it is published.</div>
 <?php endif; ?>
 
 <form method="post">
     <input type="hidden" name="_csrfToken" value="<?= h($this->getRequest()->getAttribute('csrfToken')) ?>">
     <div class="row g-4">
         <div class="col-lg-8">
+            <div class="card card-outline card-primary"><div class="card-body">
             <div class="mb-3">
                 <label class="form-label" for="title">Title</label>
                 <input class="form-control form-control-lg" id="title" name="title" value="<?= h($page['title']) ?>" required maxlength="255">
@@ -55,8 +56,10 @@ $this->assign('title', $isNew ? (($page['type'] ?? 'page') === 'post' ? 'New pos
                 <div class="form-text">In Markdown: links to pages <code>[text](page:ID)</code>, images <code>![alt](media:name)</code>, components below.</div>
             </div>
             <button class="btn btn-primary" type="submit">Save in the changeset</button>
+            </div></div>
         </div>
         <div class="col-lg-4">
+            <div class="card"><div class="card-header"><h2 class="card-title h6 mb-0">Page settings</h2></div><div class="card-body">
             <div class="mb-3">
                 <label class="form-label" for="slug">Slug (address)</label>
                 <input class="form-control font-monospace" id="slug" name="slug" value="<?= h($page['slug']) ?>" required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="120">
@@ -129,6 +132,7 @@ $this->assign('title', $isNew ? (($page['type'] ?? 'page') === 'post' ? 'New pos
 <?php endforeach; ?>
                 </ul>
             </details>
+            </div></div>
         </div>
     </div>
 </form>

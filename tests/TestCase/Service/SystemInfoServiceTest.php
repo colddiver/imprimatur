@@ -21,6 +21,8 @@ class SystemInfoServiceTest extends TestCase
         $this->assertStringNotContainsString('unreachable', $sections['Database']['Engine']);
         $this->assertMatchesRegularExpression('/^\d+ applied, none pending; latest \w+ \(\d{14}\)$/', $sections['Database']['Migrations']);
         $this->assertMatchesRegularExpression('/^5\.\d+\.\d+$/', $sections['Front end']['Bootstrap (admin)']);
+        $this->assertMatchesRegularExpression('/^4\.\d+\.\d+$/', $sections['Front end']['AdminLTE (admin)']);
+        $this->assertMatchesRegularExpression('/^1\.\d+\.\d+$/', $sections['Front end']['Bootstrap Icons (admin)']);
         $this->assertMatchesRegularExpression('/^\d+\.\d+\.\d+$/', $sections['Front end']['@milkdown/kit']);
     }
 

@@ -513,7 +513,8 @@ class PaymentFlowTest extends ContentTestCase
         $this->door('admin');
         $this->get('/admin/settings');
         $this->assertResponseContains('id="payments_enabled" name="payments_enabled" value="1" checked');
-        $this->assertResponseContains('href="/admin/payments">Payments</a>', 'in the menu while on');
+        $this->assertResponseContains('<li class="nav-header">Visitors</li>', 'in the menu while on');
+        $this->assertResponseContains('href="/admin/payments" class="nav-link"', 'in the menu while on');
 
         // Off: Settings saves it and the site is rebuilt without the buttons.
         $this->door('admin');

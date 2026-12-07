@@ -181,7 +181,8 @@ class SystemInfoService
     }
 
     /**
-     * Versions of the libraries the browser gets: Bootstrap (admin and theme), the editor's
+     * Versions of the libraries the browser gets: AdminLTE, Bootstrap and its icons (admin),
+     * Bootstrap (theme), the editor's
      * packages (from editor/package-lock.json, which ships in the image) and SortableJS.
      *
      * @return array<string, string>
@@ -189,7 +190,12 @@ class SystemInfoService
     private function frontEnd(): array
     {
         $rows = [
-            'Bootstrap (admin)' => $this->header($this->root . '/webroot/css/admin/bootstrap.min.css', '/Bootstrap\s+v(\S+)/'),
+            'AdminLTE (admin)' => $this->header($this->root . '/webroot/css/admin/adminlte.min.css', '/AdminLTE\s+v(\S+)/'),
+            'Bootstrap (admin)' => $this->header($this->root . '/webroot/js/bootstrap.bundle.min.js', '/Bootstrap\s+v(\S+)/'),
+            'Bootstrap Icons (admin)' => $this->header(
+                $this->root . '/webroot/css/admin/bootstrap-icons.min.css',
+                '/Bootstrap Icons\s+v(\S+)/',
+            ),
             'Bootstrap (theme)' => $this->header(ThemeRegistry::active()->path . 'webroot/css/bootstrap.min.css', '/Bootstrap\s+v(\S+)/'),
             'SortableJS' => $this->header($this->root . '/webroot/js/admin/sortable.min.js', '/Sortable\s+(\S+)/'),
         ];

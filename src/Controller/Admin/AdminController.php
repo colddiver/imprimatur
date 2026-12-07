@@ -7,6 +7,7 @@ use App\Controller\AppController;
 use App\Model\Entity\Changeset;
 use App\Network\ClientIp;
 use App\Payment\Prices;
+use App\Service\AdminBadges;
 use App\Service\AuditService;
 use App\Service\Author;
 use App\Service\ChangesetException;
@@ -39,6 +40,25 @@ abstract class AdminController extends AppController
         $this->set('currentUser', $user);
         $this->set('currentChangeset', $this->currentChangeset());
         $this->set('paymentsEnabled', Prices::enabledInSettings());
+    }
+
+    /**
+     * The menu's badges, counted after the action so they show what it changed.
+     */
+    public function beforeRender(EventInterface $event): void
+    {
+        parent::beforeRender($event);
+        $user = $this->currentUser();
+        if ($user === null) {
+            return;
+        }
+        $changeset = $this->currentChangeset();
+        $this->set('currentChangeset', $changeset);
+        $this->set('badges', (new AdminBadges())->counts(
+            $this->role(),
+            $changeset === null ? null : (int)$changeset->get('id'),
+            Prices::enabledInSettings(),
+        ));
     }
 
     /**

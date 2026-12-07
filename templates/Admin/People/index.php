@@ -8,10 +8,9 @@
 $this->assign('title', 'People');
 $csrf = '<input type="hidden" name="_csrfToken" value="' . h($this->getRequest()->getAttribute('csrfToken')) . '">';
 ?>
-<h1 class="h3 mb-3">People</h1>
-<p class="text-body-secondary">Editors write drafts, publishers also publish and revert, admins also manage people, bots, imports and settings.</p>
-<div class="table-responsive mb-4">
-<table class="table align-middle">
+<?php $this->assign('subtitle', 'Editors write drafts, publishers also publish and revert, admins also manage people, bots, imports and settings.'); ?>
+<div class="card mb-4"><div class="table-responsive">
+<table class="table align-middle mb-0">
     <thead><tr><th>Account</th><th>Role</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead>
     <tbody>
 <?php foreach ($people as $person) :
@@ -19,7 +18,7 @@ $csrf = '<input type="hidden" name="_csrfToken" value="' . h($this->getRequest()
     $me = $id === (string)$currentUser['id'];
     ?>
         <tr>
-            <td><strong><?= h($person->get('username')) ?></strong><?= $me ? ' <span class="badge text-bg-secondary">you</span>' : '' ?><br><small class="text-body-secondary"><?= h($person->get('email')) ?></small></td>
+            <td><strong><?= h($person->get('username')) ?></strong><?= $me ? ' <span class="badge rounded-pill text-bg-primary">you</span>' : '' ?><br><small class="text-body-secondary"><?= h($person->get('email')) ?></small></td>
             <td>
 <?php if ($me) : ?>
                 <?= h($person->get('role')) ?>
@@ -55,10 +54,11 @@ $csrf = '<input type="hidden" name="_csrfToken" value="' . h($this->getRequest()
 <?php endforeach; ?>
     </tbody>
 </table>
-</div>
-<form method="post" action="/admin/people/add" class="card card-body" style="max-width: 40rem">
+</div></div>
+<form method="post" action="/admin/people/add" class="card card-outline card-primary" style="max-width: 40rem">
+    <div class="card-header"><h2 class="card-title h6 mb-0"><i class="bi bi-person-plus me-1" aria-hidden="true"></i> New account</h2></div>
+    <div class="card-body d-flex flex-column">
     <?= $csrf ?>
-    <h2 class="h5">New account</h2>
     <div class="row g-2">
         <div class="col-md-6"><label class="form-label" for="username">Username</label><input class="form-control" id="username" name="username" required></div>
         <div class="col-md-6"><label class="form-label" for="email">Email</label><input class="form-control" type="email" id="email" name="email" required></div>
@@ -66,4 +66,5 @@ $csrf = '<input type="hidden" name="_csrfToken" value="' . h($this->getRequest()
         <div class="col-md-6"><label class="form-label" for="role">Role</label><select class="form-select" id="role" name="role"><?php foreach ($roles as $role) : ?><option><?= h($role) ?></option><?php endforeach; ?></select></div>
     </div>
     <button class="btn btn-primary mt-3 align-self-start">Create</button>
+    </div>
 </form>

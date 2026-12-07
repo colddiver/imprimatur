@@ -18,13 +18,15 @@ $table = function (array $list): string {
         . $rows . '</tbody></table></div>';
 };
 ?>
-<h1 class="h3 mb-3">System</h1>
-<p class="text-body-secondary">What this installation runs. Copy it into a bug report as is: it holds no passwords or tokens.</p>
+<?php
+$this->assign('heading', 'System information');
+$this->assign('subtitle', 'What this installation runs. Copy it into a bug report as is: it holds no passwords or tokens.');
+?>
 <div class="row g-3">
 <?php foreach ($sections as $title => $rows) : ?>
     <div class="col-lg-6">
         <section class="card h-100">
-            <h2 class="card-header h6 mb-0"><?= h($title) ?></h2>
+            <div class="card-header"><h2 class="card-title h6 mb-0"><?= h($title) ?></h2></div>
             <dl class="card-body row mb-0 small">
 <?php foreach ($rows as $label => $value) : ?>
                 <dt class="col-sm-5 fw-normal text-body-secondary"><?= h($label) ?></dt>
@@ -36,7 +38,7 @@ $table = function (array $list): string {
 <?php endforeach; ?>
     <div class="col-12">
         <section class="card">
-            <h2 class="card-header h6 mb-0">Composer packages</h2>
+            <div class="card-header"><h2 class="card-title h6 mb-0">Composer packages</h2></div>
             <div class="card-body small">
                 <p class="mb-2">Required by Imprimatur (<?= count($direct) ?>):</p>
                 <?= $table($direct) ?>

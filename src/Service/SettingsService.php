@@ -23,15 +23,25 @@ class SettingsService
         // Colours chosen for each theme in Settings, as JSON: {"bootstrap": {"accent": "#0f64a9"}}.
         // A theme declares which it offers (theme.json "colors"); App\Theme\ThemeColors.
         'theme_colors' => '',
-        // Where contact form messages are emailed (only when SMTP_URL is set). Never shown on
-        // the site. Empty: messages are only kept in Admin → Messages.
+        // Where notification emails go (only when SMTP_URL is set): contact form messages in
+        // full, and the other notifications chosen for email. Never shown on the site.
         'contact_email' => '',
+        // Where each notification goes: "email", "telegram", both ("email,telegram") or neither
+        // (""). App\Notification\NotificationService::EVENTS. The defaults are what Imprimatur
+        // did before the choice existed: everything to Telegram, contact messages by email too.
+        'notify_review' => 'telegram',
+        'notify_published' => 'telegram',
+        'notify_message' => 'email,telegram',
+        'notify_payment' => 'telegram',
         // Days a contact form message is kept before it is deleted, handled or not.
         'contact_retention_days' => '90',
         // '1': payment buttons show on the site and take payments (Admin → Payments). Off: they
         // are left out of the pages (the checks warn) and /_pay refuses; the webhook still
         // records what Stripe reports (renewals, refunds).
         'payments_enabled' => '',
+        // How long a payment shows as new in the admin's menu: week, month or year
+        // (App\Service\AdminBadges::PAYMENT_PERIODS).
+        'payments_new_period' => 'week',
         // The Stripe webhook's last delivery: when it was accepted, and when one was refused
         // (with why). Written by the webhook, shown in Admin → Payments.
         'stripe_webhook_ok' => '',
