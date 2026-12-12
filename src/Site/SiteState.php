@@ -13,6 +13,11 @@ namespace App\Site;
  *
  * Paths: a root page with the slug `home` is the home page, `/`. Any other page lives at the
  * slugs of its ancestors and itself: `/apps/example-app/`.
+ *
+ * Scheduled posts: a state "as of" a moment (asOf()) leaves out the posts dated after it, as if
+ * they weren't published yet: no path, so no page, list entry, feed entry, link or sitemap line.
+ * The live site is the published state as of now. A state without a moment (the published
+ * state in the admin, a changeset's preview) shows every post.
  */
 final class SiteState
 {
@@ -28,13 +33,43 @@ final class SiteState
      * @param array<string, \App\Site\SiteMedia> $media Media by asset name.
      * @param array<string, list<array<string, mixed>>> $menus Menu entries by menu name.
      * @param int|null $changesetId The changeset applied, or null for the published state.
+     * @param string|null $asOf UTC "YYYY-MM-DD HH:MM:SS": posts dated later are left out. Null
+     *   shows every post.
      */
     public function __construct(
         private readonly array $nodes,
         private readonly array $media,
         private readonly array $menus,
         public readonly ?int $changesetId = null,
+        public readonly ?string $asOf = null,
     ) {
+    }
+
+    /**
+     * This state as of a moment (UTC, "YYYY-MM-DD HH:MM:SS"): posts dated later are left out.
+     */
+    public function asOf(string $now): self
+    {
+        return new self($this->nodes, $this->media, $this->menus, $this->changesetId, $now);
+    }
+
+    /**
+     * The earliest date of a post this state leaves out (it appears then), or null if none.
+     * Without a moment (asOf null), nothing is left out.
+     */
+    public function nextScheduledPost(): ?string
+    {
+        if ($this->asOf === null) {
+            return null;
+        }
+        $next = null;
+        foreach ($this->nodes as $node) {
+            if ($node->hasContent() && $node->isScheduledAfter($this->asOf) && ($next === null || $node->postDate < $next)) {
+                $next = $node->postDate;
+            }
+        }
+
+        return $next;
     }
 
     public function isPreview(): bool
@@ -75,6 +110,9 @@ final class SiteState
 
         $node = $this->nodes[$id] ?? null;
         if ($node === null || !$node->hasContent()) {
+            return null;
+        }
+        if ($this->asOf !== null && $node->isScheduledAfter($this->asOf)) {
             return null;
         }
         if ($node->parentId === null) {

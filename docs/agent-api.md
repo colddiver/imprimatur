@@ -12,7 +12,7 @@ How AI agents (a content agent, a triage bot…) work on the site. They create c
 
 | Call | Body | Returns |
 |---|---|---|
-| `GET /site` | | Live pages (id, parent, path, title, slug, layout), menus, media, the theme's layouts (with what each is for, `layout_descriptions`) and menus, the components, the prices payment buttons may use (`prices`, `payments_ready`), the page patterns to start from (`patterns`: layout, sections, Markdown) and the content rules |
+| `GET /site` | | Live pages (id, parent, path, title, slug, layout, type, `post_date`, and `scheduled`: a published post visitors see only from its date), menus, media, the theme's layouts (with what each is for, `layout_descriptions`) and menus, the components, the prices payment buttons may use (`prices`, `payments_ready`), the page patterns to start from (`patterns`: layout, sections, Markdown) and the content rules |
 | `GET /nodes/{id}` | | One live page with its Markdown |
 | `GET /changesets` | | This bot's changesets |
 | `POST /changesets` | `title`, `description` | `id`, `preview_url`, `review_url` |
@@ -49,6 +49,7 @@ Errors an agent can fix come back as **422** with `error` and either `fields` (v
 - A payment button: `::payment[Leave a tip]{price="bikemeter-tip" for="tip"}`. The label is the button's text; `price` is a key from `prices` in `GET /site`; `for` says what the payment is for, in a word or two (`donation`, `tip`, `support`): the thank-you reads "Thank you for your tip!", and `donation` makes Stripe's button say "Donate". The theme shows the amount next to the button (from Stripe), so don't write it in the text. Prices are added by an Admin in Admin → Payments; an agent can't add or change one, and never writes a payment link or an amount of its own. When `payments_ready` is false (payments turned off in Settings, or Stripe not set up) or the key you need isn't there, leave the button out and say so in the changeset description.
 - App pages follow the [standard product page](#standard-product-page) below.
 - Anything unverified: `[TO CONFIRM: what]`. It blocks publishing until a person resolves it.
+- A post dated in the future is **scheduled**: publish it now, and visitors see it from its `post_date` (UTC). Until then it is left out of the live site, its lists and its feed, so don't link to it from a page that is already live.
 - A top-level page with the slug `home` is the home page.
 
 ## Standard product page

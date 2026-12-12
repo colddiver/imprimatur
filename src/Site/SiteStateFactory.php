@@ -16,13 +16,23 @@ use DateTimeInterface;
 class SiteStateFactory
 {
     /**
-     * The live site.
+     * Everything published, scheduled posts included: the admin's and the agents' view. What
+     * visitors see is live().
      */
     public function published(): SiteState
     {
         [$nodes, $media, $menus] = $this->publishedParts();
 
         return new SiteState($nodes, $media, $menus);
+    }
+
+    /**
+     * What visitors see: the published state without the posts scheduled after $now (UTC,
+     * "YYYY-MM-DD HH:MM:SS"; the current time by default).
+     */
+    public function live(?string $now = null): SiteState
+    {
+        return $this->published()->asOf($now ?? gmdate('Y-m-d H:i:s'));
     }
 
     /**

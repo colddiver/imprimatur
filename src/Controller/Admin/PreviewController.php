@@ -48,6 +48,10 @@ class PreviewController extends AppController
             return $this->response->withStatus(404)->withType('html')
                 ->withStringBody($renderer->notFound($state, $base, $banner));
         }
+        // A preview shows scheduled posts; the banner says when the live site will.
+        if ($node->isScheduledAfter(gmdate('Y-m-d H:i:s'))) {
+            $banner['scheduled'] = $node->postDate;
+        }
 
         return $this->response
             ->withType('html')
@@ -65,7 +69,7 @@ class PreviewController extends AppController
         $base = '/admin/theme-preview/' . $folder;
         $path = substr($this->request->getUri()->getPath(), strlen($base)) ?: '/';
 
-        $state = (new SiteStateFactory())->published();
+        $state = (new SiteStateFactory())->live();
         $renderer = new SiteRenderer(theme: $theme);
         $banner = ['theme' => $theme->title, 'back' => '/admin/settings'];
 

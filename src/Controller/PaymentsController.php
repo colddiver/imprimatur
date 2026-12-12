@@ -44,7 +44,7 @@ class PaymentsController extends AppController
     public function pay(): Response
     {
         $this->request->allowMethod('post');
-        $state = (new SiteStateFactory())->published();
+        $state = (new SiteStateFactory())->live();
         $key = (string)$this->request->getData('price');
         $node = CheckoutService::buttonPage($state, $this->request->getData('page'), $key);
         if ($node === null) {
@@ -83,7 +83,7 @@ class PaymentsController extends AppController
 
     public function thanks(string $id, string $key): Response
     {
-        $state = (new SiteStateFactory())->published();
+        $state = (new SiteStateFactory())->live();
         $node = CheckoutService::buttonPage($state, $id, $key);
         if ($node === null) {
             return $this->notFound($state);

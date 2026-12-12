@@ -70,7 +70,7 @@ $this->assign('title', $isNew ? (($page['type'] ?? 'page') === 'post' ? 'New pos
             <div class="mb-3">
                 <label class="form-label" for="post_date">Date (UTC)</label>
                 <input class="form-control" type="datetime-local" id="post_date" name="post_date" value="<?= h(str_replace(' ', 'T', (string)($page['post_date'] ?? ''))) ?>">
-                <div class="form-text">Posts are listed newest first. Empty: now.</div>
+                <div class="form-text">Posts are listed newest first. Empty: now. A later date schedules the post: once published, visitors see it from that date.</div>
             </div>
             <div class="mb-3">
                 <label class="form-label" for="tags">Tags</label>

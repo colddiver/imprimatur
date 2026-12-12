@@ -12,7 +12,7 @@ AI agents write pages, posts, menus and media as drafts grouped in **changesets*
 - Imports an existing WordPress site
 - License: [AGPL-3.0-or-later](LICENSE)
 
-**Status:** ready to deploy and start migrating. Admin with TOTP sign-in, lockout and password reset by email, roles, changeset review (rendered and Markdown diffs, conflict resolution) and publishing, drag-and-drop page tree and menus, a media library with usage and clean-up; payments such as donations or tips through Stripe Checkout (Admin → Payments, the `payment` component); notifications by email and Telegram, chosen per event in Settings; the agent API ([docs/agent-api.md](docs/agent-api.md)) with an audit log; WordPress import (Admin → Import, `bin/cake wordpress_import`, or the API); nightly backups. WYSIWYG page editor (Milkdown) with a Markdown view. Posts (news, articles) with dates, tags, a `posts` list and an Atom feed per page.
+**Status:** ready to deploy and start migrating. Admin with TOTP sign-in, lockout and password reset by email, roles, changeset review (rendered and Markdown diffs, conflict resolution) and publishing, drag-and-drop page tree and menus, a media library with usage and clean-up; payments such as donations or tips through Stripe Checkout (Admin → Payments, the `payment` component); notifications by email and Telegram, chosen per event in Settings; the agent API ([docs/agent-api.md](docs/agent-api.md)) with an audit log; WordPress import (Admin → Import, `bin/cake wordpress_import`, or the API); nightly backups. WYSIWYG page editor (Milkdown) with a Markdown view. Posts (news, articles) with dates, tags, a `posts` list and an Atom feed per page; a post dated in the future is scheduled and appears on its date.
 
 ## Development
 

@@ -93,6 +93,31 @@ class SiteControllerTest extends ContentTestCase
         $this->assertResponseCode(404);
     }
 
+    public function testAScheduledPostIsNotFoundUntilItsDateButPreviewsShowIt(): void
+    {
+        $site = $this->publishBasicSite();
+        $cs = (int)$this->changesets->create('Later', null, $this->author)->get('id');
+        $this->changesets->savePage($cs, null, [
+            'type' => 'post', 'parent_id' => $site['apps'], 'title' => 'Coming soon', 'slug' => 'coming-soon',
+            'layout' => 'article', 'body' => 'Soon.', 'post_date' => '2999-06-01 09:00:00',
+        ], $this->author);
+
+        $this->signIn('editor');
+        $this->door('admin');
+        $this->get("/admin/preview/{$cs}/apps/coming-soon/");
+        $this->assertResponseOk();
+        $this->assertResponseContains('This post is scheduled: visitors see it from 2999-06-01 09:00:00 UTC.');
+
+        $this->publisher->publish($cs, null);
+        $this->door('public');
+        $this->get('/apps/coming-soon/');
+        $this->assertResponseCode(404);
+        $this->door('public');
+        $this->get('/apps/');
+        $this->assertResponseOk();
+        $this->assertResponseNotContains('coming-soon');
+    }
+
     public function testUnknownThemeSettingFallsBackToTheDefault(): void
     {
         (new SettingsService())->set('theme', 'removed-theme');

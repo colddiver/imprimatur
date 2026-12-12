@@ -5,6 +5,7 @@ namespace App\Command;
 
 use App\Contact\ContactService;
 use App\Service\BackupService;
+use App\Service\PageCacheService;
 use Cake\Command\Command;
 use Cake\Console\Arguments;
 use Cake\Console\ConsoleIo;
@@ -17,7 +18,8 @@ use Throwable;
 /**
  * `bin/cake scheduler`: the container's clock, run by supervisord next to nginx and PHP-FPM
  * (there is no cron in the image). Takes the nightly database copy at NIGHTLY_BACKUP_AT, then
- * deletes contact form messages past their retention period.
+ * deletes contact form messages past their retention period. Every minute, it rebuilds the page
+ * cache once a scheduled post's date has come, so the post appears on the live site.
  *
  * The data volume is also covered by TrueNAS snapshots; this copy is consistent even if a
  * snapshot lands in the middle of a write.
@@ -39,7 +41,7 @@ class SchedulerCommand extends Command
      */
     public static function getDescription(): string
     {
-        return 'Run scheduled jobs (the nightly database copy, contact message clean-up) until stopped.';
+        return 'Run scheduled jobs (scheduled posts, the nightly database copy, contact message clean-up) until stopped.';
     }
 
     /**
@@ -51,6 +53,7 @@ class SchedulerCommand extends Command
         // The app works in UTC; the time of day is the container's own (TZ), as people expect.
         $zone = new DateTimeZone((string)(getenv('TZ') ?: 'UTC'));
         $backups = new BackupService(keep: (int)Configure::read('Imprimatur.nightlyBackupsToKeep', 14));
+        $pages = new PageCacheService();
         self::nextRun(new DateTimeImmutable('now', $zone), $at); // Fails now on a bad NIGHTLY_BACKUP_AT.
 
         // supervisord stops it with SIGTERM: finish a backup in progress, then exit.
@@ -67,6 +70,7 @@ class SchedulerCommand extends Command
             $next = self::nextRun(new DateTimeImmutable('now', $zone), $at);
             $io->out(sprintf('scheduler: next nightly backup at %s', $next->format('Y-m-d H:i T')));
             while ($this->running() && ($wait = $next->getTimestamp() - time()) > 0) {
+                $this->releaseScheduledPosts($pages, $io);
                 sleep(min($wait, 60));
             }
             if (!$this->running()) {
@@ -89,6 +93,22 @@ class SchedulerCommand extends Command
         }
 
         return static::CODE_SUCCESS;
+    }
+
+    /**
+     * Rebuilds the page cache if a scheduled post's date has come; a failure is logged and
+     * retried a minute later.
+     */
+    private function releaseScheduledPosts(PageCacheService $pages, ConsoleIo $io): void
+    {
+        try {
+            $due = $pages->nextPost();
+            if ($pages->rebuildIfDue()) {
+                $io->out(sprintf('scheduler: scheduled post of %s UTC released, page cache rebuilt', (string)$due));
+            }
+        } catch (Throwable $e) {
+            $io->err('scheduler: page cache rebuild for a scheduled post failed: ' . $e->getMessage());
+        }
     }
 
     /**

@@ -41,6 +41,15 @@ final class SiteNode
     }
 
     /**
+     * Whether this is a post dated after $now (UTC, "YYYY-MM-DD HH:MM:SS"): a scheduled post,
+     * which the live site leaves out until its date.
+     */
+    public function isScheduledAfter(string $now): bool
+    {
+        return $this->type === 'post' && $this->postDate !== null && $this->postDate > $now;
+    }
+
+    /**
      * @param array<string, mixed> $changes Constructor argument name => new value.
      */
     public function with(array $changes): self

@@ -329,6 +329,16 @@ Its JS is loaded only on pages with a component that needs it.
   A page with posts gets an Atom feed at `<page path>feed.xml` (the newest 20, with excerpts),
   written at publish beside its `index.html` and linked from the page and its posts; it needs
   `SITE_URL`.
+- **Scheduled posts:** a post dated in the future can be published now and appears on its date.
+  Until then the live site leaves it out entirely: no page (404), no entry in lists, the feed or
+  the sitemap, no newer/older link, and a menu entry or `page:` link to it is hidden or leads
+  nowhere. The live site is the published state "as of now" (`SiteStateFactory::live()`); the
+  admin, the agent API (`scheduled: true` in `GET /site`) and changeset previews see every post,
+  and a preview of a scheduled post says when it goes live. The page cache records the date of
+  the next scheduled post outside the served directory, and the scheduler rebuilds the cache once
+  it has come (checked every minute), so a post appears within a minute of its date. The checks
+  warn about a scheduled post, about links to one and menu entries pointing at one, and about a
+  live post whose new date takes it off the site until then.
 - **Error pages look like the site:** on the public door, the `ErrorController` renders CakePHP's
   error templates with the active theme (with debug off), so a 404 or a 500 has the site's header,
   footer and colors. If the site can't be loaded, the app's plain page is used: an error page never

@@ -19,9 +19,14 @@ use Cake\ORM\Table;
  */
 class CheckRunner
 {
+    /**
+     * @param string|null $now UTC "YYYY-MM-DD HH:MM:SS" for the scheduled-post warnings; the
+     *   current time by default (tests pass one).
+     */
     public function __construct(
         private readonly SiteStateFactory $states = new SiteStateFactory(),
         private readonly MarkdownRenderer $markdown = new MarkdownRenderer(),
+        private readonly ?string $now = null,
     ) {
     }
 
@@ -210,6 +215,27 @@ class CheckRunner
                 $add('error', $label, 'Still to confirm: ' . (trim($what) !== '' ? trim($what) : '(no detail)'));
             }
         }
+        $now = $this->now ?? gmdate('Y-m-d H:i:s');
+        if ($node->isScheduledAfter($now) && !$node->deleted) {
+            $add('warning', $label, sprintf(
+                'Scheduled post: visitors see it from %s UTC. Until then the live site, its lists, feed and '
+                    . 'sitemap leave it out%s.',
+                $node->postDate,
+                $live->asOf($now)->isVisible($nodeId) ? ', and it disappears from the live site when this is published' : '',
+            ));
+        }
+        if (preg_match_all('/\bpage:(\d+)/', $node->body, $m)) {
+            foreach (array_unique(array_map('intval', $m[1])) as $target) {
+                $linked = $state->node($target);
+                if ($target !== $nodeId && $linked !== null && $state->isVisible($target) && $linked->isScheduledAfter($now)) {
+                    $add('warning', $label, sprintf(
+                        'Links to %s, a post scheduled for %s UTC: on the live site the link leads nowhere until then.',
+                        $this->pageLabel($state, $target),
+                        $linked->postDate,
+                    ));
+                }
+            }
+        }
         if ($node->metaDescription === null || trim($node->metaDescription) === '') {
             $add('warning', $label, 'No meta description (used by search engines and link previews).');
         }
@@ -230,6 +256,19 @@ class CheckRunner
     private function checkMenu(SiteState $state, string $name, array $entries, callable $add): void
     {
         foreach ($entries as $entry) {
+            $target = isset($entry['node_id']) ? $state->node((int)$entry['node_id']) : null;
+            $now = $this->now ?? gmdate('Y-m-d H:i:s');
+            if ($target !== null && $state->isVisible($target->id) && $target->isScheduledAfter($now)) {
+                $add(
+                    'warning',
+                    'Menu ' . $name,
+                    sprintf(
+                        'Entry "%s" points to a post scheduled for %s UTC; the live site hides the entry until then.',
+                        $entry['label'] ?? '',
+                        $target->postDate,
+                    ),
+                );
+            }
             if (isset($entry['node_id']) && !$state->isVisible((int)$entry['node_id'])) {
                 $add(
                     'warning',

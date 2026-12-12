@@ -23,6 +23,7 @@ class SiteController extends ApiController
     public function index(): Response
     {
         $state = (new SiteStateFactory())->published();
+        $now = gmdate('Y-m-d H:i:s');
         $theme = ThemeRegistry::active();
         $prices = Prices::current();
 
@@ -37,6 +38,8 @@ class SiteController extends ApiController
                 'layout' => $node->layout,
                 'type' => $node->type,
                 'post_date' => $node->postDate,
+                // Published, but visitors see it only from post_date.
+                'scheduled' => $node->isScheduledAfter($now),
             ], $state->visibleNodes()),
             'menus' => $state->allMenus(),
             'media' => array_values(array_map(fn($media): array => [
@@ -70,7 +73,10 @@ class SiteController extends ApiController
                 'News, articles and stories are posts: create them with type "post" under the page that lists them '
                     . '(a blog or news page), with the article layout, a post_date (UTC, "YYYY-MM-DD HH:MM:SS"; now when '
                     . 'omitted), tags and an excerpt. The page lists them with ::posts (newest first; {limit=N tag="..."}); '
-                    . 'another page shows the latest with ::posts{from="page:ID" limit=3}. Each such page gets an Atom feed.',
+                    . 'another page shows the latest with ::posts{from="page:ID" limit=3}. Each such page gets an Atom feed. '
+                    . 'A post_date in the future schedules the post: once published, visitors see it (and its place in '
+                    . 'lists, the feed and links to it) only from that date. Don\'t link to a scheduled post from a page '
+                    . 'that is already live: the link leads nowhere until the date.',
                 'Components use directive syntax: :::name[label]{attr="value"} ... ::: (leaf: ::name[label]{...}).',
                 'An outer component nesting others uses more colons: ::::cards around :::card.',
                 'No classes, ids or styles in content. Mark anything unverified as [TO CONFIRM: what].',

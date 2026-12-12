@@ -30,7 +30,7 @@ class SiteController extends AppController
     public function show(): Response
     {
         $path = $this->request->getUri()->getPath();
-        $state = (new SiteStateFactory())->published();
+        $state = (new SiteStateFactory())->live();
         $renderer = new SiteRenderer();
 
         // A page's feed of posts; nginx serves the copy in the page cache in the container.

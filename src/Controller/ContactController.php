@@ -45,7 +45,7 @@ class ContactController extends AppController
     public function send(): Response
     {
         $this->request->allowMethod('post');
-        $state = (new SiteStateFactory())->published();
+        $state = (new SiteStateFactory())->live();
         $node = $this->formPage($state, $this->request->getData('page'));
         if ($node === null) {
             return $this->private($this->response->withStatus(404)->withType('html'))
@@ -73,7 +73,7 @@ class ContactController extends AppController
 
     public function sent(string $id): Response
     {
-        $state = (new SiteStateFactory())->published();
+        $state = (new SiteStateFactory())->live();
         $node = $this->formPage($state, $id);
         if ($node === null) {
             return $this->private($this->response->withStatus(404)->withType('html'))

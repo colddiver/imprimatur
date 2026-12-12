@@ -76,7 +76,7 @@ class ErrorController extends AppController
     private function useSiteTheme(): void
     {
         try {
-            $vars = (new SiteRenderer())->errorVars((new SiteStateFactory())->published());
+            $vars = (new SiteRenderer())->errorVars((new SiteStateFactory())->live());
             $theme = ThemeRegistry::active();
         } catch (Throwable) {
             return;

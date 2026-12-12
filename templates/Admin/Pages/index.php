@@ -9,13 +9,17 @@
  */
 $this->assign('title', 'Pages');
 $csrf = h($this->getRequest()->getAttribute('csrfToken'));
-$render = function (array $branch, ?int $parentId = null) use (&$render, $changed, $live, $state, $csrf): string {
+$now = gmdate('Y-m-d H:i:s');
+$render = function (array $branch, ?int $parentId = null) use (&$render, $changed, $live, $state, $csrf, $now): string {
     $html = '<ul class="tree-list" data-parent="' . ($parentId ?? '') . '">';
     foreach ($branch as $entry) {
         $node = $entry['node'];
         $badges = '';
         if ($node->type === 'post') {
             $badges .= ' <span class="badge text-bg-info">post' . ($node->postDate !== null ? ' · ' . h(substr($node->postDate, 0, 10)) : '') . '</span>';
+        }
+        if ($node->isScheduledAfter($now)) {
+            $badges .= ' <span class="badge text-bg-primary" title="Visitors see it from this date (UTC)">scheduled · ' . h(substr((string)$node->postDate, 0, 16)) . '</span>';
         }
         if (!$live->isVisible($node->id) && $state->isVisible($node->id)) {
             $badges .= ' <span class="badge text-bg-success">new</span>';
