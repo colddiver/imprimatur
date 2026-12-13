@@ -163,4 +163,26 @@ class BootstrapLayoutCssTest extends TestCase
     {
         $this->assertMatchesRegularExpression('/margin-top\s*:\s*0\b/', $this->rules()['.content-card .card-title'] ?? '');
     }
+
+    /**
+     * A post's text is a centered reading column; its figures and tables are wider, centered too,
+     * and a diagram (SVG) fills that width (0.5.2: the column hugged the left edge, leaving an
+     * empty strip on the right on wide screens, and diagrams were held to the text's width).
+     */
+    public function testArticleCentersItsTextAndWidensFiguresAndTables(): void
+    {
+        $rules = $this->rules();
+        foreach (['.layout-article .article-head', '.layout-article .content > :not(.content-figure, .table-scroll)', '.layout-article .article-pager'] as $selector) {
+            $declarations = $rules[$selector] ?? '';
+            $this->assertSame('var(--imp-article-width)', $this->maxWidth($declarations), $selector);
+            $this->assertMatchesRegularExpression('/margin-left\s*:\s*auto/', $declarations, $selector);
+            $this->assertMatchesRegularExpression('/margin-right\s*:\s*auto/', $declarations, $selector);
+        }
+        $wide = $rules['.layout-article .content > :is(.content-figure, .table-scroll)'] ?? '';
+        $this->assertSame('1140px', $this->maxWidth($wide));
+        $this->assertMatchesRegularExpression('/margin-left\s*:\s*auto/', $wide);
+        $this->assertMatchesRegularExpression('/width\s*:\s*100%/', $rules['.layout-article .content-figure img[src$=".svg"]'] ?? '');
+        // No cap left on the whole article, which held figures to the text's width.
+        $this->assertNull($this->maxWidth($rules['.layout-article .article'] ?? ''));
+    }
 }

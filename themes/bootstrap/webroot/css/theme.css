@@ -63,6 +63,8 @@
     /* The longest line of running text (paragraphs, lists, quotations) on wide screens: about
        100 characters. Tables, figures, callouts and cards use the whole column. */
     --imp-text-width: 56rem;
+    /* A post's running text (the article layout): about 75 characters. */
+    --imp-article-width: 46rem;
     --imp-shadow: 0 1px 2px rgba(2, 24, 47, .06), 0 8px 24px rgba(2, 24, 47, .08);
 
     --bs-primary: var(--imp-accent);
@@ -300,9 +302,27 @@ body {
 /* A heading reached by its #anchor isn't flush against the window's top. */
 .content :is(h2, h3)[id] { scroll-margin-top: 1.5rem; }
 
-/* Article layout (posts): one reading column, about 75 characters a line; figures and tables
-   may use the column's full width. */
-.layout-article .article { max-width: 46rem; }
+/* Article layout (posts): the text is one reading column, about 75 characters a line, centered
+   in the container; figures (diagrams, screenshots) and tables use the container's full width,
+   centered too. On a wide screen the text no longer hugs the left edge with an empty strip on the
+   right, and a diagram is shown at up to 1140px instead of the text's 46rem. */
+.layout-article .article-head,
+.layout-article .content > :not(.content-figure, .table-scroll),
+.layout-article .subpages,
+.layout-article .article-pager {
+    max-width: var(--imp-article-width);
+    margin-left: auto;
+    margin-right: auto;
+}
+/* A diagram (SVG) has no pixels to blur: it fills the width. A photo or screenshot keeps its
+   own size at most, as everywhere. */
+.layout-article .content-figure img[src$=".svg"] { width: 100%; }
+/* The wide elements stop at the 1200px container's width, also in the 1400px one. */
+.layout-article .content > :is(.content-figure, .table-scroll) {
+    max-width: 1140px;
+    margin-left: auto;
+    margin-right: auto;
+}
 .article-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem .625rem; margin: .875rem 0 0; color: var(--bs-secondary-color); font-size: .9375rem; }
 .article-meta .post-date { margin-right: .25rem; }
 .post-tag {
