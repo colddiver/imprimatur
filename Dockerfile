@@ -22,7 +22,7 @@ COPY editor/ ./
 # The round-trip tests guard every page: a failing one fails the image.
 RUN npm test && npm run build
 
-FROM php:8.5.13-fpm-trixie AS base
+FROM php:8.5.14-fpm-trixie AS base
 
 # nginx and supervisord run the two processes; curl is for the HEALTHCHECK. The -dev packages
 # are what the extensions build against. pdo_sqlite is built into the official image;
