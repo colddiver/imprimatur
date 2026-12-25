@@ -130,6 +130,10 @@ class SiteController extends ApiController
                     . 'open full size when clicked: never link an image to its own file.',
                 'Text beside an image: :::split{image="media:NAME" side=left|right} holding the text (a ## heading and '
                     . 'a paragraph or a short list). Several in a row, alternating sides, for features or steps.',
+                'Your own video: ::video[Caption]{src="media:NAME" poster="media:NAME"}, src an MP4 from the media library '
+                    . '(H.264 and AAC, its index at the front so it starts at once; 25 MB at most). Always give the poster '
+                    . '(a still from the video, the same shape, with alt text: the video itself loads only when played) and '
+                    . 'the caption, which also names the player for screen readers.',
                 'A YouTube or Vimeo video: ::embed[Title of the video]{url="https://www.youtube.com/watch?v=…"}, '
                     . 'optionally poster="media:NAME" (a still from the video). Only YouTube and Vimeo addresses; '
                     . 'never embed code.',

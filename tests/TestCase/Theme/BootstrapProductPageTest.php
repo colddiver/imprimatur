@@ -48,6 +48,7 @@ class BootstrapProductPageTest extends TestCase
                 'diagram' => new SiteMedia(3, 'diagram', 3, str_repeat('c', 64), 'png', 'image/png', 1000, 600, 'Diagram', null, 0.5, 0.5, false),
                 'badge' => new SiteMedia(5, 'badge', 5, str_repeat('f', 64), 'svg', 'image/svg+xml', 120, 40, 'Store badge', null, 0.5, 0.5, false),
                 'manual' => new SiteMedia(4, 'sar-manual', 4, str_repeat('e', 64), 'pdf', 'application/pdf', null, null, null, null, 0.5, 0.5, false, 2400000),
+                'film' => new SiteMedia(6, 'film', 6, str_repeat('d', 64), 'mp4', 'video/mp4', null, null, null, null, 0.5, 0.5, false),
             ],
             [],
         );
@@ -346,6 +347,39 @@ class BootstrapProductPageTest extends TestCase
         // Without a label, the file's name.
         $untitled = $this->render('::download{file="media:manual"}', 'default');
         $this->assertSame('Sar manual', trim((string)$untitled->query('//*[@class="download-title"]')?->item(0)?->textContent));
+    }
+
+    /**
+     * With a poster nothing of the video loads before it is played (a post may hold nine), and the
+     * poster's size keeps its place on the page.
+     */
+    public function testVideoWithAPosterLoadsOnlyWhenPlayed(): void
+    {
+        $xpath = $this->render('::video[The film, "final" cut]{src="media:film" poster="media:shot"}', 'article');
+        $video = $this->one($xpath, '//div[contains(@class, "content")]/figure[contains(@class, "video")]/video');
+        $this->assertSame('none', $video->getAttribute('preload'));
+        $this->assertSame('/m/' . str_repeat('b', 64) . '/shot.png', $video->getAttribute('poster'));
+        $this->assertSame(['1600', '900'], [$video->getAttribute('width'), $video->getAttribute('height')]);
+        $this->assertStringContainsString('h-auto', $video->getAttribute('class'), 'the height follows the shown width');
+        $this->assertSame('The film, "final" cut', $video->getAttribute('aria-label'));
+        $this->assertTrue($video->hasAttribute('controls'));
+        $this->assertSame('video/mp4', $this->one($xpath, '//video/source')->getAttribute('type'));
+        $this->assertSame('The film, "final" cut', trim((string)$this->one($xpath, '//figure/figcaption')->textContent));
+    }
+
+    public function testVideoWithoutAPosterReadsItsFirstFrame(): void
+    {
+        $xpath = $this->render('::video{src="media:film"}', 'article');
+        $video = $this->one($xpath, '//video');
+        $this->assertSame('metadata', $video->getAttribute('preload'));
+        foreach (['poster', 'width', 'height', 'aria-label'] as $attribute) {
+            $this->assertFalse($video->hasAttribute($attribute), $attribute);
+        }
+        $this->assertSame(0, $xpath->query('//figcaption')?->length);
+
+        // Without a caption, the poster's alt text names the player.
+        $named = $this->one($this->render('::video{src="media:film" poster="media:shot"}', 'article'), '//video');
+        $this->assertSame('Screenshot', $named->getAttribute('aria-label'));
     }
 
     public function testEmbedLoadsNothingFromTheVideoSiteUntilClicked(): void

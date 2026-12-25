@@ -132,7 +132,7 @@ in the core, plus a template in each theme:
 | `callout` | Note, tip, warning |
 | `button` | A link styled as a button, or with `disabled` a greyed-out "Coming soon" button; `image` shows an image from the media library instead (a store's official badge) |
 | `tabs`, `accordion` | Tabbed and collapsible sections |
-| `video` | Self-hosted video from the media library |
+| `video` | Self-hosted video (MP4) from the media library, loaded only when played if it has a poster |
 | `download` | A file from the media library (a PDF…) as a card with its type and size |
 | `embed` | A YouTube or Vimeo video, loaded only when the visitor clicks (see below) |
 | `map` / `pin` | Places (`lat`, `lon`, a label each) on a live map (Leaflet, OpenStreetMap), a still image until it loads |
@@ -387,6 +387,10 @@ Its JS is loaded only on pages with a component that needs it.
     render, there's no half map: the page lists the links alone, and the preview warns.
     `MAP_TILE_URL=none` turns maps off. Each render marks the images it uses; after every page
     cache rebuild, images no page has used for a week are deleted.
+  - `video` plays an MP4 of the media library. With a poster nothing of it loads until it is played
+    (`preload="none"`), and the poster's size keeps its place on the page; without one the browser
+    reads the video's size and first frame. Seeking needs Range requests (206): nginx answers them
+    for published files on both doors (`bin/smoke-test.sh` checks), PHP for drafts in a preview.
   - `embed` accepts only a YouTube or Vimeo address (`App\Markdown\VideoUrl`), never embed code.
     Until the visitor clicks, the page shows the title over a poster from the media library (or a
     plain panel); the click replaces it with the player, from youtube-nocookie.com or Vimeo with

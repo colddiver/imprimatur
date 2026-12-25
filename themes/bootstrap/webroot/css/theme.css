@@ -347,11 +347,11 @@ body {
 .content :is(h2, h3)[id] { scroll-margin-top: 1.5rem; }
 
 /* Article layout (posts): the text is one reading column, about 75 characters a line, centered
-   in the container; figures (diagrams, screenshots) and tables use the container's full width,
-   centered too. On a wide screen the text no longer hugs the left edge with an empty strip on the
+   in the container; figures (diagrams, screenshots), videos and tables use the container's full
+   width, centered too. On a wide screen the text no longer hugs the left edge with an empty strip on the
    right, and a diagram is shown at up to 1140px instead of the text's 46rem. */
 .layout-article .article-head,
-.layout-article .content > :not(.content-figure, .table-scroll),
+.layout-article .content > :not(.content-figure, .table-scroll, .video, .embed),
 .layout-article .subpages,
 .layout-article .article-pager {
     max-width: var(--imp-article-width);
@@ -362,7 +362,7 @@ body {
    own size at most, as everywhere. */
 .layout-article .content-figure img[src$=".svg"] { width: 100%; }
 /* The wide elements stop at the 1200px container's width, also in the 1400px one. */
-.layout-article .content > :is(.content-figure, .table-scroll) {
+.layout-article .content > :is(.content-figure, .table-scroll, .video, .embed) {
     max-width: 1140px;
     margin-left: auto;
     margin-right: auto;

@@ -82,6 +82,20 @@ expect 200 8081 "$ADMIN_HOST" /admin/login
 expect 404 8080 "$SITE_HOST" /admin/login
 expect 404 8080 "$SITE_HOST" /login
 
+# Published media answer Range requests on both doors: Safari plays and seeks a video only with 206.
+sha=$(printf '%064d' 0)
+docker exec "$NAME" sh -c "mkdir -p /data/media/public/$sha && head -c 5000 /dev/zero > /data/media/public/$sha/clip.mp4" \
+    || fail "could not write a test video"
+for door in "8080 $SITE_HOST" "8081 $ADMIN_HOST"; do
+    # shellcheck disable=SC2086
+    set -- $door
+    got=$(docker exec "$NAME" curl -s -o /dev/null -w '%{http_code} %{size_download} %{content_type}' \
+        -H "Host: $2" -H 'Range: bytes=1000-1099' "http://127.0.0.1:$1/m/$sha/clip.mp4")
+    [ "$got" = "206 100 video/mp4" ] || fail "port $1 Range request on a video: expected 206 100 video/mp4, got $got"
+    echo "ok   206  :$1 a video, part of it"
+done
+docker exec "$NAME" rm -r "/data/media/public/$sha"
+
 # A fresh install prints the one-time link to create the first admin.
 docker logs "$NAME" 2>&1 | grep -q "/admin/setup/[0-9a-f]\{64\}" || fail "no first-admin setup link in the log"
 echo "ok   setup link printed"
