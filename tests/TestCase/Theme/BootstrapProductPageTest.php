@@ -46,6 +46,7 @@ class BootstrapProductPageTest extends TestCase
                 'icon' => new SiteMedia(1, 'icon', 1, str_repeat('a', 64), 'png', 'image/png', 1024, 1024, 'BikeMeter app icon', null, 0.5, 0.5, false),
                 'shot' => new SiteMedia(2, 'shot', 2, str_repeat('b', 64), 'png', 'image/png', 1600, 900, 'Screenshot', null, 0.5, 0.5, false),
                 'diagram' => new SiteMedia(3, 'diagram', 3, str_repeat('c', 64), 'png', 'image/png', 1000, 600, 'Diagram', null, 0.5, 0.5, false),
+                'badge' => new SiteMedia(5, 'badge', 5, str_repeat('f', 64), 'svg', 'image/svg+xml', 120, 40, 'Store badge', null, 0.5, 0.5, false),
                 'manual' => new SiteMedia(4, 'sar-manual', 4, str_repeat('e', 64), 'pdf', 'application/pdf', null, null, null, null, 0.5, 0.5, false, 2400000),
             ],
             [],
@@ -133,6 +134,42 @@ class BootstrapProductPageTest extends TestCase
             $this->assertSame('Download on the App Store', trim($link->textContent));
             $this->assertStringNotContainsString('Coming soon', (string)$link->ownerDocument?->saveHTML());
         }
+    }
+
+    /**
+     * A button with an image (a store's badge) is that image, linked, the button's text its name.
+     */
+    public function testButtonWithAnImageShowsTheImageAlone(): void
+    {
+        $href = 'https://apps.apple.com/app/bikemeter/id123?l=en&mt=8';
+        foreach (['badge' => 'svg', 'shot' => 'png'] as $name => $extension) {
+            foreach (['', ' variant=outline', ' disabled=false'] as $more) {
+                $xpath = $this->render(":::hero{icon=\"media:icon\"}\n# BikeMeter\nTagline.\n\n::button[Get \"BikeMeter\"]{href=\"$href\" image=\"media:$name\"$more}\n:::");
+                $link = $this->one($xpath, '//*[contains(@class, "hero-text")]//a[@class="btn-image"]');
+                $this->assertSame($href, $link->getAttribute('href'));
+                $this->assertSame('', trim($link->textContent), 'the image alone, no text beside it');
+                $image = $this->one($xpath, '//a[@class="btn-image"]//img');
+                $this->assertSame('Get "BikeMeter"', $image->getAttribute('alt'), 'the text, not the media\'s alt');
+                $this->assertStringContainsString("/$name.$extension", $image->getAttribute('src'));
+                $this->assertSame(0, $xpath->query('//*[contains(@class, "btn-lg")]')?->length, 'no text button');
+            }
+        }
+    }
+
+    public function testDisabledButtonNeverShowsItsImage(): void
+    {
+        $xpath = $this->render('::button[Download on the App Store]{disabled href="https://apps.apple.com/app/id123" image="media:badge"}');
+        $this->assertSame(0, $xpath->query('//*[@class="btn-image"]')?->length);
+        $button = $this->one($xpath, '//span[contains(@class, "btn-unavailable")]');
+        $this->assertSame('Download on the App Store Coming soon', trim(preg_replace('/\s+/', ' ', $button->textContent) ?? ''));
+    }
+
+    public function testStoreLinkWithoutAnImageIsATextButton(): void
+    {
+        $xpath = $this->render('::button[Download on the App Store]{href="https://apps.apple.com/app/id123"}');
+        $link = $this->one($xpath, '//a[contains(@class, "btn-lg")]');
+        $this->assertSame('Download on the App Store', trim($link->textContent));
+        $this->assertSame(0, $xpath->query('//*[@class="btn-image"]')?->length);
     }
 
     /**

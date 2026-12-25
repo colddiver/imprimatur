@@ -129,7 +129,7 @@ in the core, plus a template in each theme:
 | `cards` / `card` | Feature lists |
 | `split` | Text beside an image, the image left or right (`side`) |
 | `callout` | Note, tip, warning |
-| `button` | A link styled as a button, or with `disabled` a greyed-out "Coming soon" button |
+| `button` | A link styled as a button, or with `disabled` a greyed-out "Coming soon" button; `image` shows an image from the media library instead (a store's official badge) |
 | `tabs`, `accordion` | Tabbed and collapsible sections |
 | `video` | Self-hosted video from the media library |
 | `download` | A file from the media library (a PDF…) as a card with its type and size |

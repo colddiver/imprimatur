@@ -87,6 +87,11 @@ class SiteController extends ApiController
                     . 'the title. Never put an app icon in the text as a plain image.',
                 'A button for something not available yet: ::button[Download on the App Store]{disabled} (greyed out, '
                     . '"Coming soon", not a link; href optional). When it is out, remove disabled and set href.',
+                'A store button (App Store, Google Play...) shows the store\'s official badge from the media library: '
+                    . '::button[Download APP on the App Store]{href="https://apps.apple.com/..." image="media:NAME"}. The '
+                    . 'text becomes its accessible name. Upload only the store\'s own artwork, unmodified, and follow its '
+                    . 'rules (Apple: https://developer.apple.com/app-store/marketing/guidelines/, one badge per page). '
+                    . 'With no badge in the library, leave image out: a text button.',
                 'Every app (product) page has the same structure, with the "landing" layout: (1) :::hero{icon="media:APP-icon"} '
                     . '(optionally image="media:APP-screenshot" beside the text) holding "# App name", a one-line tagline and '
                     . '::button[Download on the App Store]{disabled} (self-hosted software: a button to its source or '

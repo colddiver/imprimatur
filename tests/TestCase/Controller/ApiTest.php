@@ -91,6 +91,7 @@ class ApiTest extends ContentTestCase
         $this->assertArrayHasKey('hero', $body['components']);
         $this->assertNotEmpty($body['rules']);
         $this->assertSame(['type' => 'link', 'required' => true], $body['components']['contact-form']['attributes']['privacy']);
+        $this->assertNotEmpty(preg_grep('/official badge.*image="media:/', $body['rules']), 'the rules say how to show a store badge');
         $this->assertNotEmpty(preg_grep('/::contact-form/', $body['rules']), 'the rules say how to add a contact form');
         $this->assertSame(['type' => 'media'], $body['components']['hero']['attributes']['icon']);
         $this->assertSame(['type' => 'flag'], $body['components']['button']['attributes']['disabled']);

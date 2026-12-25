@@ -89,6 +89,8 @@ Tagline.
 ::button[App Store]{disabled}
 
 ::button[Later]{href="page:2" disabled}
+
+::button[Get it on the store]{href="https://example.com/app" image="media:shot"}
 :::
 
 ::download[The manual]{file="media:shot"}

@@ -134,6 +134,9 @@
             },
             "disabled": {
                 "type": "flag"
+            },
+            "image": {
+                "type": "media"
             }
         }
     },

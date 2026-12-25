@@ -155,6 +155,26 @@
     color: inherit;
     background: color-mix(in srgb, currentColor 20%, transparent);
 }
+/* An image as the button (::button[…]{image=…}): a store's official badge, shown as it is. Sized
+   for the stores' rules, Apple's being: at least 40px high on screen, never altered or animated,
+   and a quarter of its height kept clear on every side. The padding is that clear space, so
+   nothing can enter it, and the focus ring goes around it; the negative side margins line the
+   image itself up with the text. Fixed in px: it never shrinks. */
+.btn-image {
+    --image-height: 40px;
+    --image-clear: calc(var(--image-height) / 4);
+    display: inline-block;
+    padding: var(--image-clear);
+    margin: 0 calc(-1 * var(--image-clear));
+    vertical-align: top;
+}
+.content .btn-image img {
+    display: block;
+    width: auto;
+    max-width: none;
+    height: var(--image-height);
+}
+.btn-image:focus-visible { outline: 2px solid var(--imp-accent); outline-offset: 0; }
 
 /* 3. Site chrome ------------------------------------------------------------------------- */
 .skip-link {

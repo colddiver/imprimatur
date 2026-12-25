@@ -94,6 +94,9 @@ final class ComponentRegistry
                 // Shown greyed out with "Coming soon", not a link (an app not yet released).
                 // href is then optional; when given, it is used once disabled is removed.
                 'disabled' => ['type' => 'flag'],
+                // The site's own image as the button (a store's official badge); the label is then
+                // its accessible name. Not shown while disabled: a badge is for an app that is out.
+                'image' => ['type' => 'media'],
             ],
         ],
         'tabs' => [
