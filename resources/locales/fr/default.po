@@ -1,0 +1,98 @@
+# The app's own messages to visitors in French. Quotes are typographic (’): ' has a meaning in ICU messages.
+msgid ""
+msgstr ""
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "General question"
+msgstr "Question générale"
+
+msgid "Privacy request (access, correction or deletion of your data)"
+msgstr "Demande relative à la vie privée (accès, rectification ou suppression de vos données)"
+
+msgid "The form contains characters that can't be read. Remove them and send again."
+msgstr "Le formulaire contient des caractères illisibles. Retirez-les et envoyez-le à nouveau."
+
+msgid "Your name can be at most {0} characters."
+msgstr "Votre nom peut compter au maximum {0} caractères."
+
+msgid "Enter your email address, so we can answer."
+msgstr "Indiquez votre adresse courriel pour que nous puissions vous répondre."
+
+msgid "Enter a valid email address, like name@example.com."
+msgstr "Indiquez une adresse courriel valide, comme nom@example.com."
+
+msgid "Choose what your message is about."
+msgstr "Choisissez le sujet de votre message."
+
+msgid "Write your message."
+msgstr "Écrivez votre message."
+
+msgid "Your message is too short: at least {0} characters."
+msgstr "Votre message est trop court : au moins {0} caractères."
+
+msgid "Your message is too long: at most {0} characters (it has {1})."
+msgstr "Votre message est trop long : au plus {0} caractères (il en compte {1})."
+
+msgid "The message wasn't sent. Check the fields marked below."
+msgstr "Le message n’a pas été envoyé. Vérifiez les champs signalés ci-dessous."
+
+msgid "Too many messages from your connection in the last hour. Wait a while and send again."
+msgstr "Trop de messages envoyés depuis votre connexion au cours de la dernière heure. Patientez un peu, puis réessayez."
+
+msgid "The message wasn't sent: the form must be sent from this site's own page."
+msgstr "Le message n’a pas été envoyé : le formulaire doit être envoyé depuis la page de ce site."
+
+msgid "The spam check didn't run. It needs JavaScript: turn it on for this site, wait for “Verified” (or a tick) under the message, and send again."
+msgstr "La vérification antipourriel ne s’est pas exécutée. Elle a besoin de JavaScript : activez-le pour ce site, attendez « Vérifié » (ou une coche) sous le message, puis envoyez à nouveau."
+
+msgid "The spam check expired while the form was open. Send again; it takes a second."
+msgstr "La vérification antipourriel a expiré pendant que le formulaire était ouvert. Envoyez à nouveau ; cela prend une seconde."
+
+msgid "That was quicker than a person can fill in the form. Check your message and send again."
+msgstr "Le formulaire a été rempli plus vite qu’une personne ne peut le faire. Vérifiez votre message et envoyez-le à nouveau."
+
+msgid "The spam check didn't pass. Send again; if it keeps failing, reload the page."
+msgstr "La vérification antipourriel a échoué. Envoyez à nouveau ; si le problème persiste, rechargez la page."
+
+msgid "The payment didn't start: the button must be used from this site's own page."
+msgstr "Le paiement n’a pas commencé : le bouton doit être utilisé depuis la page de ce site."
+
+msgid "Payments aren't available right now."
+msgstr "Les paiements ne sont pas disponibles pour le moment."
+
+msgid "Too many tries from your connection. Please try again in a few minutes."
+msgstr "Trop de tentatives depuis votre connexion. Réessayez dans quelques minutes."
+
+msgid "The payment couldn't start right now. Please try again later."
+msgstr "Le paiement n’a pas pu commencer. Réessayez plus tard."
+
+msgid "any amount ({0})"
+msgstr "montant au choix ({0})"
+
+msgid "{0} a day"
+msgstr "{0} par jour"
+
+msgid "{0} every {1} days"
+msgstr "{0} tous les {1} jours"
+
+msgid "{0} a week"
+msgstr "{0} par semaine"
+
+msgid "{0} every {1} weeks"
+msgstr "{0} toutes les {1} semaines"
+
+msgid "{0} a month"
+msgstr "{0} par mois"
+
+msgid "{0} every {1} months"
+msgstr "{0} tous les {1} mois"
+
+msgid "{0} a year"
+msgstr "{0} par an"
+
+msgid "{0} every {1} years"
+msgstr "{0} tous les {1} ans"

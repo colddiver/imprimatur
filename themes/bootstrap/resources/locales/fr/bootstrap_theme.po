@@ -1,0 +1,197 @@
+# The bundled theme's fixed texts in French. Quotes are typographic (’): ' has a meaning in ICU messages.
+msgid ""
+msgstr ""
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Skip to content"
+msgstr "Aller au contenu"
+
+msgid "Main"
+msgstr "Principal"
+
+msgid "Open the menu"
+msgstr "Ouvrir le menu"
+
+msgid "Footer"
+msgstr "Pied de page"
+
+msgid "Breadcrumb"
+msgstr "Fil d’Ariane"
+
+msgid "In this section"
+msgstr "Dans cette section"
+
+msgid "Newer and older posts"
+msgstr "Articles plus récents et plus anciens"
+
+msgid "Newer"
+msgstr "Plus récent"
+
+msgid "Older"
+msgstr "Plus ancien"
+
+msgid "On this page"
+msgstr "Sur cette page"
+
+msgid "Contents"
+msgstr "Sommaire"
+
+msgid "Previous and next pages"
+msgstr "Pages précédente et suivante"
+
+msgid "Previous"
+msgstr "Précédent"
+
+msgid "Next"
+msgstr "Suivant"
+
+msgid "Image"
+msgstr "Image"
+
+msgid "Previous image"
+msgstr "Image précédente"
+
+msgid "Next image"
+msgstr "Image suivante"
+
+msgid "Close"
+msgstr "Fermer"
+
+msgid "Page not found"
+msgstr "Page introuvable"
+
+msgid "This page doesn't exist, or it has moved."
+msgstr "Cette page n’existe pas ou a été déplacée."
+
+msgid "Go to the home page"
+msgstr "Aller à la page d’accueil"
+
+msgid "Not allowed"
+msgstr "Accès refusé"
+
+msgid "You can't open this page."
+msgstr "Vous ne pouvez pas ouvrir cette page."
+
+msgid "This address can't be used this way."
+msgstr "Cette adresse ne peut pas être utilisée de cette façon."
+
+msgid "Too many requests"
+msgstr "Trop de requêtes"
+
+msgid "Please wait a moment, then try again."
+msgstr "Patientez un instant, puis réessayez."
+
+msgid "Something went wrong"
+msgstr "Un problème est survenu"
+
+msgid "The request couldn't be handled. Please go back and try again."
+msgstr "La demande n’a pas pu être traitée. Revenez en arrière et réessayez."
+
+msgid "Something went wrong on our side"
+msgstr "Un problème est survenu de notre côté"
+
+msgid "The page couldn't be shown right now. Please try again in a few minutes."
+msgstr "La page ne peut pas être affichée pour le moment. Réessayez dans quelques minutes."
+
+msgid "Coming soon"
+msgstr "Bientôt disponible"
+
+msgid "Video"
+msgstr "Vidéo"
+
+msgid "Plays from {0} when you click"
+msgstr "Lecture depuis {0} après un clic"
+
+msgid "Map"
+msgstr "Carte"
+
+msgid "Map: {0}"
+msgstr "Carte : {0}"
+
+msgid "{0} on OpenStreetMap"
+msgstr "{0} sur OpenStreetMap"
+
+msgid "Open the map on OpenStreetMap"
+msgstr "Ouvrir la carte sur OpenStreetMap"
+
+msgid "Map data {0}"
+msgstr "Données cartographiques {0}"
+
+msgid "Pay"
+msgstr "Payer"
+
+msgid "You choose the amount"
+msgstr "Montant au choix"
+
+msgid "Thank you for your {0}!"
+msgstr "Merci pour votre {0} !"
+
+msgid "Thank you, your payment went through."
+msgstr "Merci, votre paiement a été accepté."
+
+msgid "Stripe emails you a receipt."
+msgstr "Stripe vous envoie un reçu par courriel."
+
+msgid "You can stop it at any time from the link in that email."
+msgstr "Vous pouvez y mettre fin à tout moment à partir du lien dans ce courriel."
+
+msgid "secure payment by Stripe"
+msgstr "paiement sécurisé par Stripe"
+
+msgid "not in a preview"
+msgstr "indisponible dans un aperçu"
+
+msgid "Name"
+msgstr "Nom"
+
+msgid "Email"
+msgstr "Courriel"
+
+msgid "Subject"
+msgstr "Sujet"
+
+msgid "Message"
+msgstr "Message"
+
+msgid "Send"
+msgstr "Envoyer"
+
+msgid "(optional)"
+msgstr "(facultatif)"
+
+msgid "Contact form"
+msgstr "Formulaire de contact"
+
+msgid "Your message"
+msgstr "Votre message"
+
+msgid "Thank you, your message was sent."
+msgstr "Merci, votre message a été envoyé."
+
+msgid "If it needs an answer, we'll reply by email."
+msgstr "S’il appelle une réponse, nous vous écrirons par courriel."
+
+msgid "Preview: this form can't be sent from here."
+msgstr "Aperçu : ce formulaire ne peut pas être envoyé d’ici."
+
+msgid "To send this form, turn on JavaScript for this site. It runs a spam check in your browser: no cookies, and nothing is sent anywhere else. You can fill in the form now and send it once JavaScript is on."
+msgstr "Pour envoyer ce formulaire, activez JavaScript pour ce site. Il effectue une vérification antipourriel dans votre navigateur : aucun témoin (cookie), et rien n’est envoyé ailleurs. Vous pouvez remplir le formulaire maintenant et l’envoyer une fois JavaScript activé."
+
+msgid "{0}: {1}"
+msgstr "{0} : {1}"
+
+msgid "Up to {0} characters."
+msgstr "{0} caractères au maximum."
+
+msgid "Leave this field empty"
+msgstr "Laissez ce champ vide"
+
+msgid "We use what you send only to answer you, and delete it after {0} days."
+msgstr "Vos renseignements servent uniquement à vous répondre et sont supprimés après {0} jours."
+
+msgid "See our {0}privacy policy{1}."
+msgstr "Consultez notre {0}politique de confidentialité{1}."

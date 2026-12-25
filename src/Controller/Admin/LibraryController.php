@@ -6,6 +6,7 @@ namespace App\Controller\Admin;
 use App\Service\ChangesetException;
 use App\Service\MediaService;
 use App\Service\MediaUsage;
+use App\Service\SettingsService;
 use Cake\Http\Exception\NotFoundException;
 use Cake\Http\Response;
 use Psr\Http\Message\UploadedFileInterface;
@@ -66,6 +67,7 @@ class LibraryController extends AdminController
             (new MediaService())->upload((int)$changeset->get('id'), $name, (string)$tmp, $file->getClientFilename(), [
                 'alt' => $this->request->getData('alt'),
                 'caption' => $this->request->getData('caption'),
+                'translations' => $this->request->getData('translations', []),
             ], $this->author());
             $this->Flash->success(sprintf('Uploaded as media:%s in the changeset.', $name));
         } catch (ChangesetException $e) {
@@ -99,6 +101,7 @@ class LibraryController extends AdminController
                     'caption' => $this->request->getData('caption'),
                     'focal_x' => (float)$this->request->getData('focal_x', 0.5),
                     'focal_y' => (float)$this->request->getData('focal_y', 0.5),
+                    'translations' => $this->request->getData('translations', []),
                 ], $this->author());
                 $this->Flash->success('Details saved in the changeset.');
             } catch (ChangesetException $e) {
@@ -110,6 +113,7 @@ class LibraryController extends AdminController
 
         $version = $versionId === null ? null : $this->fetchTable('MediaVersions')->get((int)$versionId);
         $this->set(compact('asset', 'version'));
+        $this->set('languages', (new SettingsService())->languages());
         $this->set('versions', $this->fetchTable('MediaVersions')->find()
             ->where(['media_asset_id' => $asset->get('id')])->orderBy(['id' => 'DESC'])->limit(50)->all());
         $usage = new MediaUsage();

@@ -34,7 +34,7 @@ final class ContactFormView
             'scriptUrl' => self::SCRIPT_URL,
             'honeypot' => SpamGuard::HONEYPOT,
             'disabled' => $disabled,
-            'subjects' => ContactForm::SUBJECTS,
+            'subjects' => ContactForm::subjects(),
             'limits' => [
                 'name' => ContactForm::NAME_MAX,
                 'email' => ContactForm::EMAIL_MAX,

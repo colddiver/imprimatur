@@ -7,10 +7,10 @@
  * @var int $code
  */
 $this->setLayout('error');
-$heading = 'Something went wrong on our side';
+$heading = __d('bootstrap_theme', 'Something went wrong on our side');
 $this->assign('title', $heading);
 echo $this->element('error_message', [
     'heading' => $heading,
-    'text' => 'The page couldn\'t be shown right now. Please try again in a few minutes.',
+    'text' => __d('bootstrap_theme', 'The page couldn\'t be shown right now. Please try again in a few minutes.'),
     'code' => (int)($code ?? 500),
 ]);

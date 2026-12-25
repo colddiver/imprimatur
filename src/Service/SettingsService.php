@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Site\Languages;
 use Cake\Datasource\FactoryLocator;
 use InvalidArgumentException;
 
@@ -15,6 +16,11 @@ class SettingsService
         'site_name' => 'Imprimatur',
         'site_tagline' => '',
         'footer_text' => '',
+        // The site's languages, the main one first: "en, fr" (App\Site\Languages).
+        'languages' => Languages::DEFAULT,
+        // The site's name, tagline and footer in its other languages, as JSON:
+        // {"fr": {"site_name": "…"}}. One left out is the main language's. SettingsService::site().
+        'site_texts' => '',
         // '1': a person's own changeset must be published by someone else. Bot changesets can
         // always be published by any Publisher.
         'publish_by_other' => '',
@@ -49,6 +55,11 @@ class SettingsService
     ];
 
     /**
+     * The settings visitors read, which each language can have its own text for.
+     */
+    public const TEXTS = ['site_name', 'site_tagline', 'footer_text'];
+
+    /**
      * @var array<string, mixed>|null
      */
     private ?array $cache = null;
@@ -76,6 +87,40 @@ class SettingsService
         }
 
         return $this->cache;
+    }
+
+    public function languages(): Languages
+    {
+        try {
+            return Languages::parse((string)$this->get('languages'));
+        } catch (InvalidArgumentException) {
+            return new Languages();
+        }
+    }
+
+    /**
+     * All settings, with the site's texts in a language where it has them.
+     *
+     * @return array<string, mixed>
+     */
+    public function site(string $language): array
+    {
+        return array_filter($this->texts()[$language] ?? [], fn(string $text): bool => $text !== '') + $this->all();
+    }
+
+    /**
+     * The site's texts in its other languages, by code.
+     *
+     * @return array<string, array<string, string>>
+     */
+    public function texts(): array
+    {
+        $texts = [];
+        foreach ((array)json_decode((string)$this->get('site_texts'), true) as $code => $values) {
+            $texts[(string)$code] = array_map('strval', array_intersect_key((array)$values, array_flip(self::TEXTS)));
+        }
+
+        return $texts;
     }
 
     public function set(string $name, mixed $value): void

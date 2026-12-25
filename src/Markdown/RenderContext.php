@@ -5,6 +5,7 @@ namespace App\Markdown;
 
 use App\Map\StaticMap;
 use App\Payment\Prices;
+use App\Site\Languages;
 use App\Site\SiteNode;
 use App\Site\SiteState;
 use Cake\Core\Configure;
@@ -54,7 +55,23 @@ final class RenderContext
             return null;
         }
 
-        return (int)$m[1];
+        return $this->translated((int)$m[1]);
+    }
+
+    /**
+     * A page reference as a reader of this page gets it: the page's version in this page's
+     * language, when there is one. A link from a page to one of its own translations is meant
+     * as such, and stays.
+     */
+    private function translated(int $id): int
+    {
+        $from = $this->nodeId === null ? null : $this->state->node($this->nodeId);
+        $to = $this->state->node($id);
+        if ($from === null || $to === null || SiteState::translationGroup($from) === SiteState::translationGroup($to)) {
+            return $id;
+        }
+
+        return $this->state->inLanguage($id, $this->state->language($from));
     }
 
     /**
@@ -167,7 +184,7 @@ final class RenderContext
     public function resolveLink(string $href): ?string
     {
         if (preg_match('/^page:(\d+)(#[A-Za-z0-9_-]+)?$/', $href, $m)) {
-            $path = $this->state->path((int)$m[1]);
+            $path = $this->state->path($this->translated((int)$m[1]));
             if ($path === null) {
                 $this->diagnostics->error(sprintf('Link to page %s, which won\'t exist on the site.', $m[1]));
 
@@ -220,8 +237,15 @@ final class RenderContext
         if ($alt !== null && trim($alt) !== '') {
             $data['alt'] = trim($alt);
         }
+        $language = $this->mediaUrls->language;
         if ($media->isImage() && trim((string)$data['alt']) === '') {
             $this->diagnostics->error(sprintf('Image "%s" has no alt text.', $m[1]));
+        } elseif ($media->isImage() && $language !== null && trim((string)$alt) === '' && !isset($media->translations[$language]['alt'])) {
+            $this->diagnostics->warning(sprintf(
+                'Image "%s" has no alt text in %s: the main language\'s is used. Add it in Media, or on the page.',
+                $m[1],
+                Languages::name($language),
+            ));
         }
 
         return $data;

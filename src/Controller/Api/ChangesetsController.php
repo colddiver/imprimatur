@@ -23,7 +23,10 @@ class ChangesetsController extends ApiController
 {
     private const PAGE_FIELDS = [
         'title', 'slug', 'body', 'excerpt', 'meta_description', 'layout', 'tags', 'og_media_asset_id', 'post_date',
+        'matches_original',
     ];
+
+    private const MEDIA_FIELDS = ['alt', 'caption', 'focal_x', 'focal_y', 'translations'];
 
     /**
      * GET /api/changesets: this bot's changesets.
@@ -101,7 +104,7 @@ class ChangesetsController extends ApiController
             throw new NotFoundException('No such page in this changeset.');
         }
 
-        return $this->json(SiteController::nodeData($page, $state->path($page->id)));
+        return $this->json(SiteController::nodeData($page, $state));
     }
 
     /**
@@ -119,13 +122,14 @@ class ChangesetsController extends ApiController
     }
 
     /**
-     * POST /api/changesets/{id}/nodes: a new page {title, slug, body, ..., parent_id, position}.
+     * POST /api/changesets/{id}/nodes: a new page {title, slug, body, ..., parent_id, position, language, translation_of}.
      */
     public function addPage(string $id): Response
     {
         $this->ownChangeset($id);
         $data = (array)$this->request->getData();
-        $fields = array_intersect_key($data, array_flip([...self::PAGE_FIELDS, 'type', 'parent_id', 'position']));
+        $place = ['type', 'parent_id', 'position', 'language', 'translation_of'];
+        $fields = array_intersect_key($data, array_flip([...self::PAGE_FIELDS, ...$place]));
 
         return $this->write('page.create', (int)$id, fn(): array => $this->pageResult(
             (int)$id,
@@ -185,7 +189,7 @@ class ChangesetsController extends ApiController
     }
 
     /**
-     * POST /api/changesets/{id}/media (multipart: file, name, alt, caption, focal_x, focal_y):
+     * POST /api/changesets/{id}/media (multipart: file, name, alt, caption, focal_x, focal_y, translations):
      * a new asset, or a new version of an existing one with the same name.
      */
     public function upload(string $id): Response
@@ -198,6 +202,9 @@ class ChangesetsController extends ApiController
         $tmp = (string)tempnam(TMP, 'api');
         $file->moveTo($tmp);
         $data = (array)$this->request->getData();
+        // Multipart: a JSON object in one field, or translations[fr][alt].
+        $translations = $data['translations'] ?? [];
+        $translations = is_string($translations) ? json_decode($translations, true) : $translations;
         try {
             return $this->write('media.upload', (int)$id, fn(): array => (new MediaService())->upload(
                 (int)$id,
@@ -209,6 +216,7 @@ class ChangesetsController extends ApiController
                     'caption' => $data['caption'] ?? null,
                     'focal_x' => isset($data['focal_x']) ? (float)$data['focal_x'] : null,
                     'focal_y' => isset($data['focal_y']) ? (float)$data['focal_y'] : null,
+                    'translations' => $translations,
                 ],
                 $this->author(),
             ), 201);
@@ -220,12 +228,12 @@ class ChangesetsController extends ApiController
     }
 
     /**
-     * PATCH /api/changesets/{id}/media/{name} {alt, caption, focal_x, focal_y}
+     * PATCH /api/changesets/{id}/media/{name} {alt, caption, focal_x, focal_y, translations: {fr: {alt, caption}}}
      */
     public function mediaMeta(string $id, string $name): Response
     {
         $this->ownChangeset($id);
-        $meta = array_intersect_key((array)$this->request->getData(), array_flip(['alt', 'caption', 'focal_x', 'focal_y']));
+        $meta = array_intersect_key((array)$this->request->getData(), array_flip(self::MEDIA_FIELDS));
 
         return $this->write('media.meta', (int)$id, fn(): array => [
             'version_id' => (new MediaService())->updateMeta((int)$id, $name, $meta, $this->author()),

@@ -11,6 +11,9 @@ final class SiteNode
 {
     /**
      * @param list<string> $tags
+     * @param string|null $language Null for the site's main language (SiteState::language()).
+     * @param int|null $translationOf The page this one translates.
+     * @param int|null $translatedRevisionId The revision of that page this text was made from.
      */
     public function __construct(
         public readonly int $id,
@@ -28,6 +31,9 @@ final class SiteNode
         public readonly ?string $postDate,
         public readonly array $tags,
         public readonly bool $deleted,
+        public readonly ?string $language = null,
+        public readonly ?int $translationOf = null,
+        public readonly ?int $translatedRevisionId = null,
     ) {
     }
 

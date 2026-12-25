@@ -18,7 +18,7 @@ $image = $attributes['image'] ?? null;
 $disabled = ($attributes['disabled'] ?? false) === true;
 ?>
 <?php if ($disabled) : ?>
-<p class="my-3"><span class="btn btn-lg <?= $class ?> btn-unavailable" role="link" aria-disabled="true"><?= h((string)$label) ?> <span class="badge btn-badge">Coming soon</span></span></p>
+<p class="my-3"><span class="btn btn-lg <?= $class ?> btn-unavailable" role="link" aria-disabled="true"><?= h((string)$label) ?> <span class="badge btn-badge"><?= h(__d('bootstrap_theme', 'Coming soon')) ?></span></span></p>
 <?php elseif ($href && $image) : ?>
 <p class="my-3"><a class="btn-image" href="<?= h($href) ?>"><?= $this->element('image', ['image' => ['inline' => true, 'alt' => (string)$label] + $image, 'eager' => true, 'sizes' => '160px']) ?></a></p>
 <?php elseif ($href) : ?>

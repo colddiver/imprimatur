@@ -7,15 +7,25 @@
  * @var array<string, mixed> $site
  * @var array<string, list<array<string, mixed>>> $menus
  * @var string $homeUrl
+ * @var list<array{language: string, name: string, url: string, current: bool}> $translations This page in the site's languages.
  */
 ?>
 <header class="site-header" data-bs-theme="dark">
-    <nav class="navbar navbar-expand-lg" aria-label="Main">
+    <nav class="navbar navbar-expand-lg" aria-label="<?= h(__d('bootstrap_theme', 'Main')) ?>">
         <div class="container">
             <a class="navbar-brand site-brand" href="<?= h($homeUrl) ?>"><?= h($site['site_name']) ?></a>
+<?php if ($translations !== []) : ?>
+            <ul class="language-menu list-unstyled">
+<?php foreach ($translations as $version) : ?>
+<?php if (!$version['current']) : ?>
+                <li><a class="nav-link" href="<?= h($version['url']) ?>" lang="<?= h($version['language']) ?>" hreflang="<?= h($version['language']) ?>"><?= h($version['name']) ?></a></li>
+<?php endif; ?>
+<?php endforeach; ?>
+            </ul>
+<?php endif; ?>
 <?php if (!empty($menus['main'])) : ?>
             <button class="navbar-toggler" type="button" data-nav-toggle="main-menu"
-                aria-controls="main-menu" aria-expanded="false" aria-label="Open the menu">
+                aria-controls="main-menu" aria-expanded="false" aria-label="<?= h(__d('bootstrap_theme', 'Open the menu')) ?>">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="main-menu">

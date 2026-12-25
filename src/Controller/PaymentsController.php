@@ -10,6 +10,7 @@ use App\Payment\PaymentRecorder;
 use App\Payment\Prices;
 use App\Payment\StripeSignature;
 use App\Service\SettingsService;
+use App\Site\SiteLocale;
 use App\Site\SiteNode;
 use App\Site\SiteRenderer;
 use App\Site\SiteState;
@@ -50,18 +51,39 @@ class PaymentsController extends AppController
         if ($node === null) {
             return $this->notFound($state);
         }
+
+        return SiteLocale::in($state->language($node), fn(): Response => $this->checkout($state, $node, $key));
+    }
+
+    /**
+     * Runs in the page's language, which the messages shown on it are in.
+     */
+    private function checkout(SiteState $state, SiteNode $node, string $key): Response
+    {
         if (!$this->sameOrigin()) {
-            return $this->page($state, $node, 403, $key, 'The payment didn\'t start: the button must be used from this site\'s own page.');
+            return $this->page(
+                $state,
+                $node,
+                403,
+                $key,
+                __('The payment didn\'t start: the button must be used from this site\'s own page.'),
+            );
         }
         if (!Prices::enabledInSettings()) {
             // Turned off since the page was loaded: the page comes back without the button.
-            return $this->page($state, $node, 503, $key, 'Payments aren\'t available right now.');
+            return $this->page($state, $node, 503, $key, __('Payments aren\'t available right now.'));
         }
         /** @var list<string> $proxies */
         $proxies = (array)Configure::read('Imprimatur.trustedProxies', []);
         $service = new CheckoutService();
         if (!$service->allow(ClientIp::of($this->request, $proxies))) {
-            return $this->page($state, $node, 429, $key, 'Too many tries from your connection. Please try again in a few minutes.');
+            return $this->page(
+                $state,
+                $node,
+                429,
+                $key,
+                __('Too many tries from your connection. Please try again in a few minutes.'),
+            );
         }
 
         $path = (string)$state->path($node->id);
@@ -75,7 +97,7 @@ class PaymentsController extends AppController
         } catch (PaymentException $e) {
             Log::warning('Payment not started: ' . $e->getMessage());
 
-            return $this->page($state, $node, 503, $key, 'The payment couldn\'t start right now. Please try again later.');
+            return $this->page($state, $node, 503, $key, __('The payment couldn\'t start right now. Please try again later.'));
         }
 
         return $this->private($this->response->withStatus(303)->withLocation($url));

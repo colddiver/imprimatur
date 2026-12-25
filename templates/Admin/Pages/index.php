@@ -3,18 +3,22 @@
  * @var \App\View\AppView $this
  * @var list<array{node: \App\Site\SiteNode, children: list<mixed>}> $tree
  * @var array<int, list<string>> $changed
+ * @var array<int, array<string, mixed>> $outdated Translations whose original has changed since.
  * @var \App\Site\SiteState $live
  * @var \App\Site\SiteState $state
  * @var \App\Model\Entity\Changeset|null $currentChangeset
  */
+
+use App\Site\Languages;
+
 $this->assign('title', 'Pages');
 $csrf = h($this->getRequest()->getAttribute('csrfToken'));
 $now = gmdate('Y-m-d H:i:s');
-$render = function (array $branch, ?int $parentId = null) use (&$render, $changed, $live, $state, $csrf, $now): string {
+$render = function (array $branch, ?int $parentId = null) use (&$render, $changed, $outdated, $live, $state, $csrf, $now): string {
     $html = '<ul class="tree-list" data-parent="' . ($parentId ?? '') . '">';
     foreach ($branch as $entry) {
         $node = $entry['node'];
-        $badges = '';
+        $badges = $node->language === null ? '' : ' <span class="badge text-bg-light border" title="' . h(Languages::name($node->language)) . '">' . h($node->language) . '</span>';
         if ($node->type === 'post') {
             $badges .= ' <span class="badge text-bg-info">post' . ($node->postDate !== null ? ' · ' . h(substr($node->postDate, 0, 10)) : '') . '</span>';
         }
@@ -26,6 +30,9 @@ $render = function (array $branch, ?int $parentId = null) use (&$render, $change
         }
         foreach ($changed[$node->id] ?? [] as $kind) {
             $badges .= ' <span class="badge text-bg-warning">' . h(['revision' => 'edited', 'move' => 'moved', 'delete' => 'removed'][$kind] ?? $kind) . '</span>';
+        }
+        if (isset($outdated[$node->id])) {
+            $badges .= ' <span class="badge text-bg-warning" title="The page it translates has changed since">original changed</span>';
         }
         if (!$state->isVisible($node->id)) {
             $badges .= ' <span class="badge text-bg-secondary">not visible</span>';

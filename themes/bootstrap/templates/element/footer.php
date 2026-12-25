@@ -18,7 +18,7 @@
 <?php endif; ?>
             </div>
 <?php if (!empty($menus['footer'])) : ?>
-            <nav class="col-md-6" aria-label="Footer">
+            <nav class="col-md-6" aria-label="<?= h(__d('bootstrap_theme', 'Footer')) ?>">
                 <ul class="nav justify-content-md-end">
 <?php foreach ($menus['footer'] as $item) : ?>
                     <li class="nav-item"><a class="nav-link" href="<?= h($item['url']) ?>"><?= h($item['label']) ?></a></li>

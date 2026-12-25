@@ -1,0 +1,16 @@
+# CakePHP's own texts that the site shows, in French: the size of a download.
+msgid ""
+msgstr ""
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "{0,number,integer} Byte"
+msgid_plural "{0,number,integer} Bytes"
+msgstr[0] "{0,number,integer} octet"
+msgstr[1] "{0,number,integer} octets"
+
+msgid "{0,number,#,###.##} {1}"
+msgstr "{0,number,#,###.##} {1,select,KB{ko}MB{Mo}GB{Go}TB{To}other{{1}}}"

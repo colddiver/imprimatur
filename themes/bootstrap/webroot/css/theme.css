@@ -222,6 +222,30 @@ body {
     .site-header .dropdown-menu { width: max-content; max-width: min(22rem, calc(100vw - 2rem)); }
 }
 .site-header .dropdown-item { white-space: normal; }
+/* This page in the site's other languages: always in the bar, beside the menu button on phones and
+   after the menu on wide screens. */
+.language-menu {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0 1rem;
+    margin: 0 1rem 0 auto;
+}
+.language-menu .nav-link { padding: .5rem 0; color: rgba(255, 255, 255, .78); }
+.language-menu .nav-link:hover { color: #fff; }
+@media (min-width: 992px) {
+    .language-menu {
+        order: 1;
+        margin: 0 0 0 1rem;
+        padding-left: 1rem;
+        border-left: 1px solid rgba(255, 255, 255, .2);
+    }
+}
+/* Two or more other languages don't fit beside the menu button on a phone: a row of their own. */
+@media (max-width: 991.98px) {
+    .language-menu:has(li + li) { order: 1; width: 100%; justify-content: flex-start; margin: .25rem 0 0; }
+}
+.site-header .language-menu:last-child { margin-right: 0; margin-left: auto; padding-left: 0; border-left: 0; }
 .site-brand {
     color: #fff;
     font-weight: 800;

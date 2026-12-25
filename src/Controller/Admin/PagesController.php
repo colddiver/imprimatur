@@ -6,7 +6,10 @@ namespace App\Controller\Admin;
 use App\Markdown\ComponentRegistry;
 use App\Payment\PriceCatalog;
 use App\Service\ChangesetException;
+use App\Service\LineDiff;
+use App\Service\TranslationStatus;
 use App\Site\PagePatterns;
+use App\Site\SiteNode;
 use App\Site\SiteState;
 use App\Site\SiteStateFactory;
 use App\Theme\ThemeRegistry;
@@ -36,6 +39,7 @@ class PagesController extends AdminController
         $this->set('tree', $this->tree($state, null));
         $this->set('changed', $changed);
         $this->set('live', $factory->published());
+        $this->set('outdated', (new TranslationStatus())->outdated($state));
         $this->set('state', $state);
     }
 
@@ -54,9 +58,16 @@ class PagesController extends AdminController
             $data = $this->request->getData();
             $fields = array_intersect_key($data, array_flip(['title', 'slug', 'body', 'excerpt', 'meta_description', 'layout']));
             if ($nodeId === null) {
-                $fields['parent_id'] = $data['parent_id'] ?? null;
                 $fields['type'] = ($data['type'] ?? '') === 'post' ? 'post' : 'page';
+                $fields['language'] = $data['language'] ?? null;
+                if (!empty($data['translation_of'])) {
+                    // Its parent is the translation of the original's parent (ChangesetService).
+                    $fields['translation_of'] = $data['translation_of'];
+                } else {
+                    $fields['parent_id'] = $data['parent_id'] ?? null;
+                }
             }
+            $fields['matches_original'] = !empty($data['matches_original']);
             $isPost = $nodeId === null ? $fields['type'] === 'post' : $state->node($nodeId)?->type === 'post';
             if ($isPost) {
                 // The form's date and time are UTC, like every stored date.
@@ -93,9 +104,27 @@ class PagesController extends AdminController
                 'meta_description' => $node->metaDescription, 'layout' => $node->layout, 'parent_id' => $node->parentId,
                 'type' => $node->type, 'post_date' => $node->postDate !== null ? substr($node->postDate, 0, 16) : null,
                 'tags' => $node->tags]);
+        $original = $node === null ? $state->node((int)$this->request->getQuery('translation_of')) : null;
+        if ($original !== null && $original->hasContent()) {
+            $this->set('page', $this->translationForm($original, (string)$this->request->getQuery('language')));
+        }
         $this->setFormVars($state, $nodeId);
 
         return null;
+    }
+
+    /**
+     * The form for a page's new translation: the original's texts, to translate in place.
+     *
+     * @return array<string, mixed>
+     */
+    private function translationForm(SiteNode $original, string $language): array
+    {
+        return ['id' => null, 'title' => $original->title, 'slug' => $original->slug, 'body' => $original->body,
+            'excerpt' => $original->excerpt, 'meta_description' => $original->metaDescription, 'layout' => $original->layout,
+            'parent_id' => null, 'type' => $original->type,
+            'post_date' => $original->postDate !== null ? substr($original->postDate, 0, 16) : null, 'tags' => $original->tags,
+            'language' => $language, 'translation_of' => $original->id];
     }
 
     public function move(string $id): ?Response
@@ -175,6 +204,26 @@ class PagesController extends AdminController
     {
         $this->set('patterns', array_map(fn(array $p): string => $p['title'], PagePatterns::PATTERNS));
         $this->set('parents', $this->parentOptions($state, $nodeId));
+        $this->set('languages', $state->languages);
+        $node = $nodeId === null ? null : $state->node($nodeId);
+        $this->set('language', $node === null ? null : $state->language($node));
+        // Drafts too: a version under a page that isn't on the site yet is still that translation.
+        $versions = [];
+        $group = $node === null ? null : SiteState::translationGroup($node);
+        foreach ($state->allNodes() as $other) {
+            if ($other->hasContent() && SiteState::translationGroup($other) === $group) {
+                $versions[$state->language($other)] ??= $other->id;
+            }
+        }
+        $this->set('versions', $versions);
+        $outdated = $versions === [] ? [] : (new TranslationStatus())->outdated($state);
+        $this->set('outdated', $outdated);
+        $this->set('original', $node?->translationOf === null ? null : $state->node($node->translationOf));
+        // What changed in this translation's original, to bring it up to date.
+        $this->set('originalChanges', array_map(
+            fn(array $texts): array => LineDiff::compact(LineDiff::lines($texts['old'], $texts['new'])),
+            $nodeId === null ? [] : $outdated[$nodeId] ?? [],
+        ));
         $this->set('layouts', ThemeRegistry::active()->layoutDescriptions());
         $this->set('components', ComponentRegistry::COMPONENTS);
         $this->set('path', $nodeId === null ? null : $state->path($nodeId));
@@ -188,7 +237,11 @@ class PagesController extends AdminController
         // the library with previews (the version this changeset sees, draft or live).
         $media = [];
         foreach ($state->allMedia() as $name => $item) {
-            $media[$name] = ['url' => '/admin/media/' . $item->versionId, 'alt' => (string)$item->alt, 'image' => $item->isImage()];
+            $media[$name] = [
+                'url' => '/admin/media/' . $item->versionId,
+                'alt' => (string)$item->texts($node?->language)['alt'],
+                'image' => $item->isImage(),
+            ];
         }
         $this->set('editorContext', [
             'components' => ComponentRegistry::COMPONENTS,

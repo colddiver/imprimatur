@@ -17,11 +17,13 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Http\Door;
+use App\Site\SiteLocale;
 use App\Site\SiteRenderer;
 use App\Site\SiteStateFactory;
 use App\Theme\ThemeRegistry;
 use Cake\Core\Configure;
 use Cake\Event\EventInterface;
+use Cake\I18n\I18n;
 use Throwable;
 
 /**
@@ -31,6 +33,11 @@ use Throwable;
  */
 class ErrorController extends AppController
 {
+    /**
+     * The locale to go back to, once an error page in the site's language is rendered.
+     */
+    private ?string $locale = null;
+
     /**
      * Initialization hook method.
      *
@@ -76,13 +83,18 @@ class ErrorController extends AppController
     private function useSiteTheme(): void
     {
         try {
-            $vars = (new SiteRenderer())->errorVars((new SiteStateFactory())->live());
+            $state = (new SiteStateFactory())->live();
+            $language = $state->languages->ofPath($this->request->getPath());
+            $vars = (new SiteRenderer())->errorVars($state, $language);
             $theme = ThemeRegistry::active();
         } catch (Throwable) {
             return;
         }
         $this->viewBuilder()->setTheme($theme->pluginName());
         $this->set($vars);
+        // The view renders after this returns; afterFilter() goes back to the app's locale.
+        $this->locale = I18n::getLocale();
+        I18n::setLocale(SiteLocale::of($language));
     }
 
     /**
@@ -93,5 +105,9 @@ class ErrorController extends AppController
      */
     public function afterFilter(EventInterface $event): void
     {
+        if ($this->locale !== null) {
+            I18n::setLocale($this->locale);
+            $this->locale = null;
+        }
     }
 }

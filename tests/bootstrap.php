@@ -16,6 +16,7 @@ declare(strict_types=1);
  */
 
 use App\Application;
+use Cake\Cache\Cache;
 use Cake\Chronos\Chronos;
 use Cake\Core\Configure;
 use Cake\TestSuite\ConnectionHelper;
@@ -67,3 +68,5 @@ $app->pluginBootstrap();
     ['plugin' => 'CakeDC/Users'],
     [],
 ]);
+// The migrator describes the old tables before it rebuilds them, and that is cached.
+Cache::clear('_cake_model_');

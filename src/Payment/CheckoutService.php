@@ -86,8 +86,8 @@ class CheckoutService
         if ($price->recurring()) {
             $params['subscription_data'] = ['metadata' => $metadata];
         } else {
-            // Stripe's button says "Donate" for a donation, "Pay" otherwise.
-            $params['submit_type'] = preg_match('/^donat/i', $purpose) ? 'donate' : 'pay';
+            // Stripe's button says "Donate" for a donation (in French, "un don"), "Pay" otherwise.
+            $params['submit_type'] = preg_match('/^(donat|don\b)/i', $purpose) ? 'donate' : 'pay';
             $params['payment_intent_data'] = ['metadata' => $metadata];
         }
         $session = $stripe->createCheckoutSession($params);

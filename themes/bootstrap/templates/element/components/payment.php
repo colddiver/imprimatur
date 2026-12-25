@@ -26,14 +26,14 @@ if (!$price['available']) {
     return;
 }
 $for = trim((string)($attributes['for'] ?? ''));
-$text = trim((string)$label) !== '' ? (string)$label : 'Pay';
-$detail = $price['custom_amount'] ? 'You choose the amount' : (string)$price['amount'];
+$text = trim((string)$label) !== '' ? (string)$label : __d('bootstrap_theme', 'Pay');
+$detail = $price['custom_amount'] ? __d('bootstrap_theme', 'You choose the amount') : (string)$price['amount'];
 ?>
 <div class="payment my-4">
 <?php if ($mine && $form['status'] === 'thanks') : ?>
     <div class="alert alert-success" role="status">
-        <p class="fw-semibold mb-1"><?= $for !== '' ? 'Thank you for your ' . h($for) . '!' : 'Thank you, your payment went through.' ?></p>
-        <p class="mb-0">Stripe emails you a receipt.<?= $price['interval'] ? ' You can stop it at any time from the link in that email.' : '' ?></p>
+        <p class="fw-semibold mb-1"><?= h($for !== '' ? __d('bootstrap_theme', 'Thank you for your {0}!', $for) : __d('bootstrap_theme', 'Thank you, your payment went through.')) ?></p>
+        <p class="mb-0"><?= h(__d('bootstrap_theme', 'Stripe emails you a receipt.')) ?><?= $price['interval'] ? ' ' . h(__d('bootstrap_theme', 'You can stop it at any time from the link in that email.')) : '' ?></p>
     </div>
 <?php else : ?>
 <?php if ($mine && $form['status'] === 'failed' && $form['notice']) : ?>
@@ -43,7 +43,7 @@ $detail = $price['custom_amount'] ? 'You choose the amount' : (string)$price['am
         <input type="hidden" name="page" value="<?= (int)$form['pageId'] ?>">
         <input type="hidden" name="price" value="<?= h((string)$price['key']) ?>">
         <button type="submit" class="btn btn-lg btn-primary"<?= $form['disabled'] ? ' disabled' : '' ?>><?= h($text) ?></button>
-        <span class="small text-body-secondary"><?= h($detail) ?> · secure payment by Stripe<?= $form['disabled'] ? ' · not in a preview' : '' ?></span>
+        <span class="small text-body-secondary"><?= h($detail) ?> · <?= h(__d('bootstrap_theme', 'secure payment by Stripe')) ?><?= $form['disabled'] ? ' · ' . h(__d('bootstrap_theme', 'not in a preview')) : '' ?></span>
     </form>
 <?php endif; ?>
 </div>

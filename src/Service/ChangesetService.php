@@ -5,6 +5,9 @@ namespace App\Service;
 
 use App\Model\Entity\Changeset;
 use App\Model\Entity\ChangesetItem;
+use App\Site\Languages;
+use App\Site\SiteNode;
+use App\Site\SiteState;
 use App\Site\SiteStateFactory;
 use Cake\Datasource\EntityInterface;
 use Cake\Datasource\FactoryLocator;
@@ -75,7 +78,11 @@ class ChangesetService
      *
      * @param int|null $nodeId Null for a new page.
      * @param array<string, mixed> $data title, slug, body, excerpt, meta_description, layout,
-     *   og_media_asset_id, post_date, tags; for a new page also type, parent_id, position.
+     *   og_media_asset_id, post_date, tags; for a new page also type, parent_id, position, and
+     *   language and translation_of (the page it translates). A translation starts with the
+     *   layout, sharing image and post date of that page, and under the translation of its parent.
+     *   When editing a translation, matches_original says it is up to date with the original as
+     *   it is in this changeset; without it, a translation that was behind still is.
      * @return array{node_id: int, revision_id: int}
      */
     public function savePage(int $changesetId, ?int $nodeId, array $data, Author $author): array
@@ -87,6 +94,8 @@ class ChangesetService
             $item = null;
 
             if ($nodeId === null) {
+                $place = $this->newPagePlace((int)$changeset->get('id'), $data);
+                $data = $place['data'];
                 $parentId = isset($data['parent_id']) && $data['parent_id'] !== '' ? (int)$data['parent_id'] : null;
                 if ($parentId !== null) {
                     $this->existingNode($parentId);
@@ -95,12 +104,15 @@ class ChangesetService
                 $node = $nodes->newEntity([
                     'type' => $type,
                     'parent_id' => $parentId,
+                    'language' => $place['language'],
+                    'translation_of' => $place['translation_of'],
                     'position' => isset($data['position']) ? (int)$data['position'] : $this->nextPosition($parentId),
                 ], ['accessibleFields' => ['*' => true]]);
                 $this->saveOrThrow($nodes, $node, 'The page could not be created.');
                 $nodeId = (int)$node->get('id');
                 $current = self::PAGE_FIELDS;
                 $base = null;
+                $madeFrom = null;
             } else {
                 $node = $this->existingNode($nodeId);
                 $item = $this->findItem((int)$changeset->get('id'), 'revision', $nodeId);
@@ -117,6 +129,9 @@ class ChangesetService
                 $current = $currentRevisionId === null
                     ? self::PAGE_FIELDS
                     : $this->revisionFields((int)$currentRevisionId);
+                $madeFrom = $currentRevisionId === null || !empty($data['matches_original'])
+                    ? null
+                    : $this->table('Revisions')->get((int)$currentRevisionId)->get('translated_revision_id');
                 $base = $item !== null ? $item->get('payload')['base_revision_id'] : $node->get('published_revision_id');
             }
 
@@ -149,9 +164,14 @@ class ChangesetService
                 }
                 $fields['post_date'] = $date;
             }
+            // The original's revision a translation was made from (TranslationStatus).
+            if ($node->get('translation_of') !== null) {
+                $madeFrom ??= $this->states->forChangeset((int)$changeset->get('id'))
+                    ->node((int)$node->get('translation_of'))?->revisionId;
+            }
             $revisions = $this->table('Revisions');
             $revision = $revisions->newEntity(
-                $fields + ['node_id' => $nodeId] + $author->fields(),
+                $fields + ['node_id' => $nodeId, 'translated_revision_id' => $madeFrom] + $author->fields(),
                 ['accessibleFields' => ['*' => true]],
             );
             $this->saveOrThrow($revisions, $revision, 'The page has errors.');
@@ -166,6 +186,92 @@ class ChangesetService
     }
 
     /**
+     * Where a new page goes and in which language, for savePage(): its language (null for the
+     * main one), the page it translates, and its fields with those a translation starts from.
+     *
+     * @param array<string, mixed> $data
+     * @return array{language: string|null, translation_of: int|null, data: array<string, mixed>}
+     */
+    private function newPagePlace(int $changesetId, array $data): array
+    {
+        $given = trim((string)($data['language'] ?? ''));
+        $originalId = (int)($data['translation_of'] ?? 0);
+        $parentId = (int)($data['parent_id'] ?? 0);
+        $state = $this->states->forChangeset($changesetId);
+        $languages = $state->languages;
+        $language = $given === '' ? null : (Languages::normalize($given) ?? $given);
+        if ($language !== null && !$languages->has($language)) {
+            throw new ChangesetException(sprintf('The site isn\'t in "%s". Its languages: %s (Settings).', $given, $languages));
+        }
+
+        if ($originalId !== 0) {
+            $original = $state->node($originalId);
+            if ($original === null || !$original->hasContent()) {
+                throw new ChangesetException(sprintf('Page %d, the one to translate, doesn\'t exist.', $originalId));
+            }
+            if ($language === null) {
+                throw new ChangesetException('A translation needs its language.');
+            }
+            // A translation of a translation belongs with the page both come from.
+            $originalId = SiteState::translationGroup($original);
+            foreach ($state->allNodes() as $node) {
+                if (SiteState::translationGroup($node) === $originalId && $node->hasContent() && $state->language($node) === $language) {
+                    throw new ChangesetException(sprintf('Page %d already is this page in %s.', $node->id, Languages::name($language)));
+                }
+            }
+            $data = $this->translationDefaults($state, $original, $language, $data);
+            $parentId = (int)($data['parent_id'] ?? 0);
+        }
+
+        if ($parentId !== 0) {
+            $parent = $state->node($parentId) ?? throw new ChangesetException(sprintf('Page %d doesn\'t exist.', $parentId));
+            $language ??= $state->language($parent);
+            if ($language !== $state->language($parent)) {
+                throw new ChangesetException('A page can only be under a page in the same language.');
+            }
+        }
+
+        return [
+            'language' => $language === $languages->main() ? null : $language,
+            'translation_of' => $originalId === 0 ? null : $originalId,
+            'data' => $data,
+        ];
+    }
+
+    /**
+     * What a new translation takes from the page it translates, unless given.
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    private function translationDefaults(SiteState $state, SiteNode $original, string $language, array $data): array
+    {
+        if (isset($data['type']) && $data['type'] !== $original->type) {
+            throw new ChangesetException(sprintf('A translation of a %1$s is a %1$s.', $original->type));
+        }
+        if (!array_key_exists('parent_id', $data) && $original->parentId !== null) {
+            $parentId = $state->inLanguage($original->parentId, $language);
+            $parent = $state->node($parentId);
+            if ($parent === null || $state->language($parent) !== $language) {
+                throw new ChangesetException(sprintf(
+                    'Translate its parent page (%d) into %s first, or give the parent_id of a page in that language.',
+                    $original->parentId,
+                    Languages::name($language),
+                ));
+            }
+            $data['parent_id'] = $parentId;
+        }
+
+        return $data + [
+            'type' => $original->type,
+            'position' => $original->position,
+            'layout' => $original->layout,
+            'og_media_asset_id' => $original->ogMediaAssetId,
+            'post_date' => $original->postDate,
+        ] + ($original->parentId === null && $original->slug === SiteState::HOME_SLUG ? ['slug' => SiteState::HOME_SLUG] : []);
+    }
+
+    /**
      * Moves a page under another parent (null for the top level) at a position.
      */
     public function move(int $changesetId, int $nodeId, ?int $parentId, int $position): void
@@ -173,8 +279,12 @@ class ChangesetService
         $changeset = $this->editable($changesetId);
         $node = $this->existingNode($nodeId);
         if ($parentId !== null) {
-            $this->existingNode($parentId);
+            $parent = $this->existingNode($parentId);
             $state = $this->states->forChangeset($changesetId);
+            $main = $state->languages->main();
+            if (($parent->get('language') ?? $main) !== ($node->get('language') ?? $main)) {
+                throw new ChangesetException('A page can only be under a page in the same language.');
+            }
             for ($id = $parentId, $guard = 0; $id !== null && $guard < 100; $guard++) {
                 if ($id === $nodeId) {
                     throw new ChangesetException('A page can\'t be moved under itself or one of its subpages.');

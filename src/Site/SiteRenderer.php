@@ -71,7 +71,7 @@ class SiteRenderer
 
         return [
             'url' => $linkBase . $state->path($page->id) . 'feed.xml',
-            'title' => Feed::title($page, (string)$this->settings->get('site_name')),
+            'title' => Feed::title($page, (string)$this->settings->site($state->language($page))['site_name']),
         ];
     }
 
@@ -135,6 +135,25 @@ class SiteRenderer
         ?array $contactForm = null,
         ?array $paymentButton = null,
     ): RenderedPage {
+        return SiteLocale::in(
+            $state->language($node),
+            fn(): RenderedPage => $this->renderPage($state, $node, $linkBase, $preview, $contactForm, $paymentButton),
+        );
+    }
+
+    /**
+     * @param array<string, mixed>|null $preview
+     * @param array<string, mixed>|null $contactForm
+     * @param array<string, mixed>|null $paymentButton
+     */
+    private function renderPage(
+        SiteState $state,
+        SiteNode $node,
+        string $linkBase,
+        ?array $preview,
+        ?array $contactForm,
+        ?array $paymentButton,
+    ): RenderedPage {
         $theme = $this->theme();
         $view = $this->view($theme, $theme->layoutFor($node->layout));
 
@@ -151,7 +170,7 @@ class SiteRenderer
         $context = new RenderContext(
             $state,
             $components,
-            new MediaUrls(widths: $theme->imageWidths),
+            new MediaUrls(widths: $theme->imageWidths, language: $node->language),
             $linkBase,
             prices: $this->prices,
             nodeId: $node->id,
@@ -159,15 +178,17 @@ class SiteRenderer
         $content = $this->markdown->render($node->body, $context);
 
         $path = (string)$state->path($node->id);
-        $menus = new MenuResolver($state, $linkBase, $path);
+        $language = $state->language($node);
+        $menus = new MenuResolver($state, $linkBase, $path, $language);
         $ogImage = null;
         if ($node->ogMediaAssetId !== null) {
             $media = $state->mediaById($node->ogMediaAssetId);
             $ogImage = $media === null ? null : (new MediaUrls())->original($media);
         }
 
-        $view->set($this->commonVars($theme, $state, $menus, $preview) + [
+        $view->set($this->commonVars($theme, $state, $menus, $preview, $language) + [
             'page' => $node,
+            'translations' => $this->translations($state, $state->translations($node), $language, $linkBase),
             'content' => $content,
             'components' => $components->used(),
             'path' => $path,
@@ -199,14 +220,15 @@ class SiteRenderer
      * The theme's "page not found" page.
      *
      * @param array<string, mixed>|null $preview
+     * @param string|null $language The language of the address asked for (Languages::ofPath()).
      */
-    public function notFound(SiteState $state, string $linkBase = '', ?array $preview = null): string
+    public function notFound(SiteState $state, string $linkBase = '', ?array $preview = null, ?string $language = null): string
     {
         $theme = $this->theme();
         $view = $this->view($theme, 'default');
-        $view->set($this->pagelessVars($theme, $state, $linkBase, $preview));
+        $view->set($this->pagelessVars($theme, $state, $linkBase, $preview, $language));
 
-        return $view->render('not_found');
+        return SiteLocale::in($language ?? $state->languages->main(), fn(): string => $view->render('not_found'));
     }
 
     /**
@@ -214,11 +236,12 @@ class SiteRenderer
      * own error variables: the site's name, menus, icons and theme assets, and no page. The public
      * door's ErrorController sets these with the theme, so an error looks like the site.
      *
+     * @param string|null $language The language of the address asked for (Languages::ofPath()).
      * @return array<string, mixed>
      */
-    public function errorVars(SiteState $state): array
+    public function errorVars(SiteState $state, ?string $language = null): array
     {
-        return $this->pagelessVars($this->theme(), $state, '', null);
+        return $this->pagelessVars($this->theme(), $state, '', null, $language);
     }
 
     /**
@@ -240,7 +263,7 @@ class SiteRenderer
             'url' => '/',
         ]);
 
-        return $view->render('error500');
+        return SiteLocale::in($state->languages->main(), fn(): string => $view->render('error500'));
     }
 
     private function theme(): Theme
@@ -252,10 +275,15 @@ class SiteRenderer
      * @param array<string, mixed>|null $preview
      * @return array<string, mixed>
      */
-    private function pagelessVars(Theme $theme, SiteState $state, string $linkBase, ?array $preview): array
+    private function pagelessVars(Theme $theme, SiteState $state, string $linkBase, ?array $preview, ?string $language = null): array
     {
-        return $this->commonVars($theme, $state, new MenuResolver($state, $linkBase, ''), $preview) + [
+        $language ??= $state->languages->main();
+        // No page to translate: the other languages' home pages.
+        $homes = array_filter(array_combine($state->languages->all(), array_map($state->home(...), $state->languages->all())));
+
+        return $this->commonVars($theme, $state, new MenuResolver($state, $linkBase, '', $language), $preview, $language) + [
             'page' => null,
+            'translations' => $this->translations($state, $homes, $language, $linkBase),
             'content' => '',
             'components' => [],
             'path' => '',
@@ -265,6 +293,34 @@ class SiteRenderer
             'breadcrumbs' => [],
             'subpages' => [],
         ];
+    }
+
+    /**
+     * The versions a visitor can switch between, for the language menu and search engines:
+     * empty unless there are at least two.
+     *
+     * @param array<string, \App\Site\SiteNode> $versions By language.
+     * @return list<array{language: string, name: string, url: string, absolute: string|null, current: bool, main: bool}>
+     */
+    private function translations(SiteState $state, array $versions, string $language, string $linkBase): array
+    {
+        if (count($versions) < 2) {
+            return [];
+        }
+        $out = [];
+        foreach ($versions as $code => $version) {
+            $path = (string)$state->path($version->id);
+            $out[] = [
+                'language' => (string)$code,
+                'name' => Languages::name((string)$code),
+                'url' => $linkBase . $path,
+                'absolute' => $this->absolute($path),
+                'current' => $code === $language,
+                'main' => $code === $state->languages->main(),
+            ];
+        }
+
+        return $out;
     }
 
     private function view(Theme $theme, string $layout): View
@@ -281,7 +337,7 @@ class SiteRenderer
      * @param array<string, mixed>|null $preview
      * @return array<string, mixed>
      */
-    private function commonVars(Theme $theme, SiteState $state, MenuResolver $menus, ?array $preview): array
+    private function commonVars(Theme $theme, SiteState $state, MenuResolver $menus, ?array $preview, string $language): array
     {
         $resolved = [];
         foreach ($theme->menus as $name) {
@@ -289,7 +345,8 @@ class SiteRenderer
         }
 
         return [
-            'site' => $this->settings->all(),
+            'site' => $this->settings->site($language),
+            'language' => $language,
             'icons' => (new SiteIconService())->links(),
             'menus' => $resolved,
             'homeUrl' => $menus->homeUrl(),

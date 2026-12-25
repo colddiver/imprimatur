@@ -55,16 +55,22 @@ final class PriceView
     public function amountText(): string
     {
         if ($this->unitAmount === null) {
-            return sprintf('any amount (%s)', strtoupper($this->currency));
+            return __('any amount ({0})', strtoupper($this->currency));
         }
         $amount = Money::format($this->unitAmount, $this->currency);
         if ($this->interval === null) {
             return $amount;
         }
 
-        return $this->intervalCount > 1
-            ? sprintf('%s every %d %ss', $amount, $this->intervalCount, $this->interval)
-            : sprintf('%s a %s', $amount, $this->interval);
+        $several = $this->intervalCount > 1;
+
+        // Stripe's intervals. Whole sentences: other languages don't build them the same way.
+        return match ($this->interval) {
+            'day' => $several ? __('{0} every {1} days', $amount, $this->intervalCount) : __('{0} a day', $amount),
+            'week' => $several ? __('{0} every {1} weeks', $amount, $this->intervalCount) : __('{0} a week', $amount),
+            'year' => $several ? __('{0} every {1} years', $amount, $this->intervalCount) : __('{0} a year', $amount),
+            default => $several ? __('{0} every {1} months', $amount, $this->intervalCount) : __('{0} a month', $amount),
+        };
     }
 
     /**

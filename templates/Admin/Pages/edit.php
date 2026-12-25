@@ -13,7 +13,19 @@
  * @var bool $editorBuilt The WYSIWYG editor's bundle exists (built by the image, or npm run build in editor/).
  * @var array<string, string> $patterns Page patterns a new page can start from, by key.
  * @var string|null $pattern The one this new page started from.
+ * @var \App\Site\Languages $languages
+ * @var string|null $language The page's language; null for a new page.
+ * @var array<string, int> $versions This page's id in each language it exists in.
+ * @var array<int, array<string, mixed>> $outdated Translations whose original has changed since.
+ * @var \App\Site\SiteNode|null $original The page this one translates.
+ * @var array<string, list<array{op: string, line: string}>> $originalChanges What changed in this translation's original, by field.
  */
+
+use App\Service\TranslationStatus;
+use App\Site\Languages;
+
+$translationOf = empty($page['id']) ? (int)($page['translation_of'] ?? 0) : 0;
+$isNewTranslation = $translationOf !== 0;
 $isNew = empty($page['id']);
 $pattern ??= null;
 $this->assign('title', $isNew ? (($page['type'] ?? 'page') === 'post' ? 'New post' : 'New page') : 'Edit: ' . $page['title']);
@@ -24,7 +36,10 @@ $this->assign('title', $isNew ? (($page['type'] ?? 'page') === 'post' ? 'New pos
     <a class="btn btn-outline-primary" href="/admin/preview/<?= (int)$currentChangeset->get('id') . h($path) ?>" target="_blank" rel="noopener"><i class="bi bi-eye" aria-hidden="true"></i> Preview this page</a>
 <?php $this->end(); ?>
 <?php endif; ?>
-<?php if ($isNew && $patterns) : ?>
+<?php if ($isNewTranslation) : ?>
+<div class="callout callout-info">The <?= h(Languages::name((string)$page['language'])) ?> version of <a href="/admin/pages/<?= $translationOf ?>"><?= h($page['title']) ?></a>, starting from its text: translate the title, the address and the content. Links to pages can stay as they are; they lead to the translated page when there is one.</div>
+<?php endif; ?>
+<?php if ($isNew && $patterns && !$isNewTranslation) : ?>
 <nav class="mb-3 small" aria-label="Start from a pattern">
     Start from:
 <?php $parentQuery = !empty($page['parent_id']) ? '&parent=' . (int)$page['parent_id'] : ''; ?>
@@ -36,6 +51,20 @@ $this->assign('title', $isNew ? (($page['type'] ?? 'page') === 'post' ? 'New pos
     <div class="form-text">Replace the placeholders (the texts, <code>media:APP-…</code>, <code>page:PRIVACY-PAGE-ID</code>) before publishing; the checks show what's still missing.</div>
 <?php endif; ?>
 </nav>
+<?php endif; ?>
+<?php if ($originalChanges !== []) : ?>
+<div class="card card-outline card-warning mb-3" id="original-changes">
+    <div class="card-header"><h2 class="card-title h6 mb-0">The original has changed since this translation</h2></div>
+    <div class="card-body">
+        <p><a href="/admin/pages/<?= (int)$original?->id ?>"><?= h((string)$original?->title) ?></a> changed as shown here. Update this page the same way, then tick “This translation matches the original” and save.</p>
+<?php foreach ($originalChanges as $field => $lines) : ?>
+        <div class="small fw-semibold"><?= h(ucfirst(TranslationStatus::TEXTS[$field])) ?></div>
+        <pre class="diff border rounded p-2 mb-2"><?php foreach ($lines as $line) :
+            ?><span class="<?= h($line['op']) ?>"><?= $line['op'] === 'add' ? '+ ' : ($line['op'] === 'del' ? '− ' : '  ') ?><?= h($line['line']) ?></span><?php
+        endforeach; ?></pre>
+<?php endforeach; ?>
+    </div>
+</div>
 <?php endif; ?>
 <?php if (!$currentChangeset) : ?>
 <div class="callout callout-info">Saving starts a new changeset. Nothing goes live until it is published.</div>
@@ -55,6 +84,12 @@ $this->assign('title', $isNew ? (($page['type'] ?? 'page') === 'post' ? 'New pos
                 <textarea class="form-control markdown-editor" id="body" name="body" spellcheck="true"<?= $editorBuilt ? ' data-editor="' . h((string)json_encode($editorContext, JSON_UNESCAPED_SLASHES)) . '"' : '' ?>><?= h($page['body']) ?></textarea>
                 <div class="form-text">In Markdown: links to pages <code>[text](page:ID)</code>, images <code>![alt](media:name)</code>, components below.</div>
             </div>
+<?php if ($originalChanges !== []) : ?>
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="matches_original" name="matches_original" value="1">
+                <label class="form-check-label" for="matches_original">This translation matches the original as it is now</label>
+            </div>
+<?php endif; ?>
             <button class="btn btn-primary" type="submit">Save in the changeset</button>
             </div></div>
         </div>
@@ -78,7 +113,40 @@ $this->assign('title', $isNew ? (($page['type'] ?? 'page') === 'post' ? 'New pos
                 <div class="form-text">Separated by commas. A <code>::posts{tag="…"}</code> list can show only one tag.</div>
             </div>
 <?php endif; ?>
-<?php if ($isNew) : ?>
+<?php if ($isNewTranslation) : ?>
+            <input type="hidden" name="translation_of" value="<?= $translationOf ?>">
+            <input type="hidden" name="language" value="<?= h((string)$page['language']) ?>">
+<?php elseif ($isNew && $languages->others() !== []) : ?>
+            <div class="mb-3">
+                <label class="form-label" for="language">Language</label>
+                <select class="form-select" id="language" name="language" aria-describedby="language-help">
+                    <option value="">The parent page's</option>
+<?php foreach ($languages->all() as $code) : ?>
+                    <option value="<?= h($code) ?>"<?= ($page['language'] ?? '') === $code ? ' selected' : '' ?>><?= h(Languages::name($code)) ?></option>
+<?php endforeach; ?>
+                </select>
+                <div class="form-text" id="language-help">At the top level, <?= h(Languages::name($languages->main())) ?> unless you choose another. To translate a page, open it instead.</div>
+            </div>
+<?php elseif ($language !== null && $languages->others() !== []) : ?>
+            <div class="mb-3">
+                <div class="form-label">Languages</div>
+                <ul class="list-unstyled mb-0" id="translations">
+<?php foreach ($languages->all() as $code) : ?>
+                    <li><?= h(Languages::name($code)) ?>:
+<?php if ($code === $language) : ?>
+                        <strong>this page</strong>
+<?php elseif (isset($versions[$code])) : ?>
+                        <a href="/admin/pages/<?= $versions[$code] ?>">edit</a><?= isset($outdated[$versions[$code]]) ? ' <span class="badge text-bg-warning">original changed</span>' : '' ?>
+
+<?php else : ?>
+                        <a href="/admin/pages/add?translation_of=<?= (int)$page['id'] ?>&amp;language=<?= h($code) ?>">translate</a>
+<?php endif; ?>
+                    </li>
+<?php endforeach; ?>
+                </ul>
+            </div>
+<?php endif; ?>
+<?php if ($isNew && !$isNewTranslation) : ?>
             <div class="mb-3">
                 <label class="form-label" for="parent_id">Parent page</label>
                 <select class="form-select" id="parent_id" name="parent_id">

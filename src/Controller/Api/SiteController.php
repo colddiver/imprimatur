@@ -5,12 +5,15 @@ namespace App\Controller\Api;
 
 use App\Markdown\ComponentRegistry;
 use App\Payment\Prices;
+use App\Service\TranslationStatus;
 use App\Site\PagePatterns;
 use App\Site\SiteNode;
+use App\Site\SiteState;
 use App\Site\SiteStateFactory;
 use App\Theme\ThemeRegistry;
 use Cake\Http\Exception\NotFoundException;
 use Cake\Http\Response;
+use stdClass;
 
 /**
  * Read-only views of the live site for agents.
@@ -26,6 +29,7 @@ class SiteController extends ApiController
         $now = gmdate('Y-m-d H:i:s');
         $theme = ThemeRegistry::active();
         $prices = Prices::current();
+        $outdated = (new TranslationStatus())->outdated($state);
 
         return $this->json([
             'pages' => array_map(fn($node): array => [
@@ -37,10 +41,16 @@ class SiteController extends ApiController
                 'path' => $state->path($node->id),
                 'layout' => $node->layout,
                 'type' => $node->type,
+                'language' => $state->language($node),
+                'translation_of' => $node->translationOf,
+                // A translation whose original has changed since: GET the page for what changed.
+                'outdated' => isset($outdated[$node->id]),
                 'post_date' => $node->postDate,
                 // Published, but visitors see it only from post_date.
                 'scheduled' => $node->isScheduledAfter($now),
             ], $state->visibleNodes()),
+            // The main language first: its pages have no prefix in their address.
+            'languages' => $state->languages->all(),
             'menus' => $state->allMenus(),
             'media' => array_values(array_map(fn($media): array => [
                 'name' => $media->name,
@@ -49,6 +59,8 @@ class SiteController extends ApiController
                 'height' => $media->height,
                 'alt' => $media->alt,
                 'caption' => $media->caption,
+                // The alt text and caption in the site's other languages, by code.
+                'translations' => $media->translations === [] ? new stdClass() : $media->translations,
             ], $state->allMedia())),
             'theme' => [
                 'name' => $theme->folder,
@@ -128,6 +140,16 @@ class SiteController extends ApiController
                     . '::download[Title of the document]{file="media:NAME"}; the theme shows its type and size. Always '
                     . 'give the title.',
                 'A top-level page with the slug "home" is the home page.',
+                'Translations, when "languages" has more than one: create the page with translation_of=ID and language=CODE '
+                    . '(a page of its own, with its own title, slug and body; its layout and place come from the original). '
+                    . 'Translate a parent before its subpages, and the home page first. Keep links as they are: page:ID leads to '
+                    . 'the reader\'s language when that page has a translation. The menus of another language are named '
+                    . '"main-CODE" and "footer-CODE" (lower case); without one, the main menu is used with the translated pages.',
+                'A page with "outdated": true is a translation whose original has changed since. GET it: original_changes has the '
+                    . 'original\'s texts then (old) and now (new). Bring the changes over and save it with matches_original: true; '
+                    . 'without that it stays outdated. When you edit a page that has translations, update them in the same changeset.',
+                'An image\'s alt text and caption in other languages: PATCH its media with translations: {"fr": {"alt": "...", '
+                    . '"caption": "..."}}. Alt text written on a page is in that page\'s language and wins.',
             ],
         ]);
     }
@@ -143,7 +165,7 @@ class SiteController extends ApiController
             throw new NotFoundException('No such page on the live site.');
         }
 
-        return $this->json(self::nodeData($node, $state->path($node->id)));
+        return $this->json(self::nodeData($node, $state));
     }
 
     /**
@@ -157,14 +179,20 @@ class SiteController extends ApiController
     /**
      * @return array<string, mixed>
      */
-    public static function nodeData(SiteNode $node, ?string $path): array
+    public static function nodeData(SiteNode $node, SiteState $state): array
     {
+        $changes = (new TranslationStatus())->outdated($state, $node->id)[$node->id] ?? [];
+
         return [
             'id' => $node->id,
             'type' => $node->type,
             'parent_id' => $node->parentId,
             'position' => $node->position,
-            'path' => $path,
+            'path' => $state->path($node->id),
+            'language' => $state->language($node),
+            'translation_of' => $node->translationOf,
+            // For a translation that is behind: its original's texts when it was made, and now.
+            'original_changes' => $changes === [] ? null : $changes,
             'title' => $node->title,
             'slug' => $node->slug,
             'body' => $node->body,

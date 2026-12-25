@@ -16,5 +16,5 @@
 <?php endif; ?>
     <h1 class="page-title"><?= h($heading) ?></h1>
     <p class="lead text-body-secondary mt-3"><?= h($text) ?></p>
-    <a class="btn btn-primary" href="<?= h($homeUrl) ?>">Go to the home page</a>
+    <a class="btn btn-primary" href="<?= h($homeUrl) ?>"><?= h(__d('bootstrap_theme', 'Go to the home page')) ?></a>
 </div>

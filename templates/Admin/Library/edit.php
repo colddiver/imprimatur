@@ -9,7 +9,12 @@
  * @var list<int> $inUse Versions open changesets use.
  * @var bool $isAdmin
  * @var bool $changesetVersion An open changeset has a new version of it.
+ * @var \App\Site\Languages $languages
  */
+
+use App\Site\Languages;
+
+$translations = (array)$version?->get('translations');
 $name = (string)$asset->get('name');
 $this->assign('title', 'media:' . $name);
 $csrf = h($this->getRequest()->getAttribute('csrfToken'));
@@ -31,6 +36,11 @@ $this->assign('heading', '<code>media:' . h($name) . '</code>');
             <input type="hidden" name="name" value="<?= h($name) ?>">
             <input type="hidden" name="alt" value="<?= h((string)$version?->get('alt')) ?>">
             <input type="hidden" name="caption" value="<?= h((string)$version?->get('caption')) ?>">
+<?php foreach ($languages->others() as $code) : ?>
+<?php foreach (['alt', 'caption'] as $field) : ?>
+            <input type="hidden" name="translations[<?= h($code) ?>][<?= $field ?>]" value="<?= h($translations[$code][$field] ?? '') ?>">
+<?php endforeach; ?>
+<?php endforeach; ?>
             <label class="form-label" for="file">Replace with a new version</label>
             <div class="d-flex gap-2"><input class="form-control" type="file" id="file" name="file" required><button class="btn btn-outline-primary">Upload</button></div>
             <div class="form-text">Pages using <code>media:<?= h($name) ?></code> show the new version once the changeset is published.</div>
@@ -42,6 +52,14 @@ $this->assign('heading', '<code>media:' . h($name) . '</code>');
             <input type="hidden" name="_csrfToken" value="<?= $csrf ?>">
             <div class="mb-3"><label class="form-label" for="alt">Alt text</label><input class="form-control" id="alt" name="alt" value="<?= h((string)$version->get('alt')) ?>" maxlength="500"></div>
             <div class="mb-3"><label class="form-label" for="caption">Caption</label><input class="form-control" id="caption" name="caption" value="<?= h((string)$version->get('caption')) ?>" maxlength="1000"></div>
+<?php foreach ($languages->others() as $code) : ?>
+            <fieldset class="mb-3 border rounded p-3">
+                <legend class="form-label fs-6 float-none w-auto px-2 mb-0">In <?= h(Languages::name($code)) ?> <small class="text-body-secondary">(empty: as above)</small></legend>
+<?php foreach (['alt' => ['Alt text', 500], 'caption' => ['Caption', 1000]] as $field => [$label, $limit]) : ?>
+                <div class="mb-2"><label class="form-label" for="<?= h($field . '_' . $code) ?>"><?= h($label) ?></label><input class="form-control" id="<?= h($field . '_' . $code) ?>" name="translations[<?= h($code) ?>][<?= $field ?>]" lang="<?= h($code) ?>" value="<?= h($translations[$code][$field] ?? '') ?>" maxlength="<?= $limit ?>"></div>
+<?php endforeach; ?>
+            </fieldset>
+<?php endforeach; ?>
 <?php if ($isImage) : ?>
             <div class="row g-2 mb-3">
                 <div class="col"><label class="form-label" for="focal_x">Focal point, across (0–1)</label><input class="form-control" type="number" step="0.05" min="0" max="1" id="focal_x" name="focal_x" value="<?= h((string)$version->get('focal_x')) ?>"></div>

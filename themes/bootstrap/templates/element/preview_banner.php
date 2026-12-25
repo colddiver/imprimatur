@@ -5,7 +5,7 @@
  *   in another theme); back (admin URL); scheduled (a post's date, UTC, when it is after now).
  */
 ?>
-<div class="preview-banner text-bg-warning py-2" role="status">
+<div class="preview-banner text-bg-warning py-2" role="status" lang="en">
     <div class="container d-flex flex-wrap gap-2 justify-content-between align-items-center">
 <?php if (isset($preview['theme'])) : ?>
         <span><strong>Preview</strong> of the live site in the theme <?= h($preview['theme']) ?>. Visitors still see the current theme.</span>

@@ -17,14 +17,14 @@ function pinIcon(number) {
 
 /**
  * @param {HTMLElement} frame Replaced by the map, same size.
- * @param {{tiles: string, center: [number, number], zoom: number,
+ * @param {{name?: string, tiles: string, center: [number, number], zoom: number,
  *          pins: {lat: number, lon: number, label: string}[]}} data
  */
 function mount(frame, data) {
     const element = document.createElement('div');
     element.className = 'imp-map-live';
     element.tabIndex = 0;
-    element.setAttribute('aria-label', 'Map');
+    element.setAttribute('aria-label', data.name || 'Map');
     frame.replaceChildren(element);
 
     const map = L.map(element, {scrollWheelZoom: false, zoomSnap: 1});

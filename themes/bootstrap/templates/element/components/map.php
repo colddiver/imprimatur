@@ -19,6 +19,7 @@ $hasImage = $map['image'] !== null;
 $numbered = $hasImage && count($pins) > 1;
 $names = implode(', ', array_filter(array_column($pins, 'label')));
 $live = $hasImage && $map['live'] !== null ? [
+    'name' => __d('bootstrap_theme', 'Map'),
     'tiles' => $map['live']['tiles'],
     'script' => $map['live']['script'],
     'style' => $map['live']['style'],
@@ -30,12 +31,12 @@ $live = $hasImage && $map['live'] !== null ? [
 <figure class="map my-4"<?= $live ? ' data-map="' . h((string)json_encode($live, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) . '"' : '' ?>>
 <?php if ($hasImage) : ?>
     <div class="map-frame">
-        <img class="map-image" src="<?= h($map['image']) ?>" width="<?= (int)$map['width'] ?>" height="<?= (int)$map['height'] ?>" alt="<?= h($names !== '' ? 'Map: ' . $names : 'Map') ?>" loading="lazy" decoding="async">
+        <img class="map-image" src="<?= h($map['image']) ?>" width="<?= (int)$map['width'] ?>" height="<?= (int)$map['height'] ?>" alt="<?= h($names !== '' ? __d('bootstrap_theme', 'Map: {0}', $names) : __d('bootstrap_theme', 'Map')) ?>" loading="lazy" decoding="async">
     </div>
 <?php endif; ?>
     <figcaption class="map-caption">
 <?php if (count($pins) === 1 && $hasImage) : ?>
-        <a href="<?= h($pins[0]['link']) ?>"><?= h($pins[0]['label'] !== '' ? $pins[0]['label'] . ' on OpenStreetMap' : 'Open the map on OpenStreetMap') ?></a>
+        <a href="<?= h($pins[0]['link']) ?>"><?= h($pins[0]['label'] !== '' ? __d('bootstrap_theme', '{0} on OpenStreetMap', $pins[0]['label']) : __d('bootstrap_theme', 'Open the map on OpenStreetMap')) ?></a>
 <?php else : ?>
         <ol class="map-places list-unstyled">
 <?php foreach ($pins as $i => $pin) : ?>
@@ -51,7 +52,7 @@ $live = $hasImage && $map['live'] !== null ? [
         </ol>
 <?php endif; ?>
 <?php if ($hasImage && $map['attribution'] !== '') : ?>
-        <span class="map-credit">Map data <?= $map['attributionUrl'] !== '' ? '<a href="' . h($map['attributionUrl']) . '">' . h($map['attribution']) . '</a>' : h($map['attribution']) ?></span>
+        <span class="map-credit"><?= __d('bootstrap_theme', 'Map data {0}', $map['attributionUrl'] !== '' ? '<a href="' . h($map['attributionUrl']) . '">' . h($map['attribution']) . '</a>' : h($map['attribution'])) ?></span>
 <?php endif; ?>
     </figcaption>
 </figure>

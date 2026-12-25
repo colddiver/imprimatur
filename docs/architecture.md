@@ -55,6 +55,7 @@ picks a version, or asks the agent to redo the change on top of the new one.
 | Image without alt text | error |
 | `[TO CONFIRM: ...]` left in the text | error |
 | Page with no title or no meta description | warning |
+| A translation whose original has changed since, or an image with no alt text in the page's language | warning |
 | Slug change (a 301 redirect will be created) | warning |
 
 ## Data model
@@ -64,10 +65,10 @@ history is always there.
 
 | Table | Purpose |
 |---|---|
-| `nodes` | A page or post: `type`, `parent_id`, `position`, `published_revision_id` (null if never published), `deleted_at`. The page tree comes from `parent_id` and `position`. |
-| `revisions` | Immutable content of a node: title, slug, Markdown body, excerpt, meta description, Open Graph image, `layout` (an abstract name such as `default`, `landing` or `wide`, which the theme interprets), post date, tags, author (user or bot). |
+| `nodes` | A page or post: `type`, `parent_id`, `position`, `published_revision_id` (null if never published), `deleted_at`, `language` (null for the site's main one) and `translation_of` (the page it translates). The page tree comes from `parent_id` and `position`. |
+| `revisions` | Immutable content of a node: title, slug, Markdown body, excerpt, meta description, Open Graph image, `layout` (an abstract name such as `default`, `landing` or `wide`, which the theme interprets), post date, tags, author (user or bot), and for a translation the original's revision it was made from. |
 | `media_assets` | An image or file with a stable name (`app-home-screen`) and its published version. |
-| `media_versions` | Immutable file version: SHA-256, original name, type, size, dimensions, alt text, caption, focal point (so any theme can crop around the subject), uploader. |
+| `media_versions` | Immutable file version: SHA-256, original name, type, size, dimensions, alt text and caption (and their translations), focal point (so any theme can crop around the subject), uploader. |
 | `menus` / `menu_revisions` | Named menus (`main`, `footer`). A menu revision is a JSON list of entries (page reference or URL, label, children). |
 | `changesets` | Title, description, state, author, when submitted and published, by whom. |
 | `changeset_items` | One change: its kind (`revision`, `move`, `delete`, `menu`, `media`, `redirect`), the target, the new value, and the base it started from (for conflict detection). |
@@ -76,7 +77,7 @@ history is always there.
 | `users` | People, in CakeDC/Users' schema: email, name, password hash, TOTP secret, role, active. |
 | `bots` | Agents: name, token hash, last use, revoked. |
 | `audit_log` | Every write by a user or bot: who, what, when, from which address. |
-| `settings` | Site name, contact form recipient and retention, payments on or off, the Stripe webhook's last delivery. |
+| `settings` | Site name, languages and the site's texts in each, contact form recipient and retention, payments on or off, the Stripe webhook's last delivery. |
 | `payment_prices` | The allowlist of Stripe prices: the key content uses (`tip`), the Stripe price ID, and what Stripe says about it. |
 | `payments` | What Stripe's webhook reported: session or renewal, price key, what it was for, page, amount, currency, status, refunds, test or live. Nothing about the person. |
 | `contact_messages` | Contact form messages: name (optional), email, subject, message, page, handled. No IP address. Deleted after the retention period. |
@@ -272,6 +273,7 @@ A theme is one folder, `themes/<name>/`:
 | `templates/element/` | Shared parts: the document shell, header, footer, images, the preview banner |
 | `templates/Site/` | The view templates the layouts wrap: one per kind of page (`page`, `landing`…, named in `theme.json`), and the 404 |
 | `templates/Error/` | `error400.php` and `error500.php`: the public site's error pages, found before the app's by CakePHP's theme lookup |
+| `resources/locales/` | Its fixed texts in other languages, one folder per language (`fr/bootstrap_theme.po`). Templates write them in English, with `__d('<folder>_theme', …)` |
 | `webroot/` | CSS (starting from design tokens as CSS custom properties), icons, the small JS a theme needs |
 
 A theme follows CakePHP's conventions: it is a theme plugin, so its templates override the app's;
@@ -339,6 +341,32 @@ Its JS is loaded only on pages with a component that needs it.
   it has come (checked every minute), so a post appears within a minute of its date. The checks
   warn about a scheduled post, about links to one and menu entries pointing at one, and about a
   live post whose new date takes it off the site until then.
+- **Several languages:** Admin → Settings lists the site's languages (`App\Site\Languages`), the
+  main one first. A translation is a page of its own (`nodes.language`, `nodes.translation_of`), so
+  it has its own address, revisions, review and revert; both are set when it is created and never
+  change. CakePHP's Translate behaviour wasn't used for content: it keeps translations beside the
+  record they belong to, outside the revisions a changeset publishes. The main language's
+  addresses have no prefix and the others' do (`/fr/`), so adding a language moves nothing. Settings
+  refuses a change that would (another main language, or removing one, while pages depend on it).
+  A page has only the languages it was translated into: the header links to those versions, and
+  `hreflang` tells search engines. `page:<id>` leads to the reader's language when that page has
+  it, else to the page itself. The site's name, tagline and footer have a text per language, and
+  each menu a version (`main-fr`); until it has entries, the main language's menu is shown,
+  leading to the translated pages. Visitors aren't sent to a language by their browser's
+  settings: pages are cached files, the same for everyone.
+- **Fixed texts follow the page's language** ("Coming soon", the contact form and its messages,
+  error pages, dates, amounts, file sizes), through CakePHP's I18n: `App\Site\SiteLocale` sets the
+  locale while a page renders and puts the app's back after, so the admin, emails to the owner and
+  logs stay in English. French is included; in a language without a translation file, these texts
+  are in English, with that language's dates and numbers.
+- **Translations that fall behind are shown.** Each revision of a translation records the original's
+  revision it was made from (`revisions.translated_revision_id`). When the original's title,
+  content, excerpt or meta description has changed since, `App\Service\TranslationStatus` marks it:
+  in the page tree, on the page's form with what changed, in the checks and in the agent API.
+  Editing it isn't enough to clear that (it may be a typo): someone says that it matches the
+  original again.
+- **Images have texts per language** (`media_versions.translations`): alt text and caption, each the
+  main language's until translated. Alt text written on a page is in that page's language.
 - **Error pages look like the site:** on the public door, the `ErrorController` renders CakePHP's
   error templates with the active theme (with debug off), so a 404 or a 500 has the site's header,
   footer and colors. If the site can't be loaded, the app's plain page is used: an error page never

@@ -45,7 +45,7 @@ final class ContactResult
      */
     public static function invalid(array $values, array $errors, ?string $notice = null): self
     {
-        return new self(self::INVALID, $values, $errors, $notice ?? 'The message wasn\'t sent. Check the fields marked below.');
+        return new self(self::INVALID, $values, $errors, $notice ?? __('The message wasn\'t sent. Check the fields marked below.'));
     }
 
     /**
@@ -57,7 +57,7 @@ final class ContactResult
             self::LIMITED,
             $values,
             [],
-            'Too many messages from your connection in the last hour. Wait a while and send again.',
+            __('Too many messages from your connection in the last hour. Wait a while and send again.'),
         );
     }
 

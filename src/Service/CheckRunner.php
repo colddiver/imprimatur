@@ -4,8 +4,10 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Markdown\MarkdownRenderer;
+use App\Markdown\MediaUrls;
 use App\Markdown\NullComponentRenderer;
 use App\Markdown\RenderContext;
+use App\Site\Languages;
 use App\Site\PagePatterns;
 use App\Site\SiteState;
 use App\Site\SiteStateFactory;
@@ -168,6 +170,45 @@ class CheckRunner
             $seen[$path] = $node->id;
         }
 
+        // Each language has one version of a page, and its addresses to itself.
+        $versions = [];
+        $prefixes = array_map(Languages::slug(...), $state->languages->others());
+        foreach ($state->visibleNodes() as $node) {
+            $key = SiteState::translationGroup($node) . ' ' . $state->language($node);
+            if (isset($versions[$key])) {
+                $add('error', $this->pageLabel($state, $node->id), sprintf(
+                    'Page %d already is this page in %s. Remove one of them.',
+                    $versions[$key],
+                    Languages::name($state->language($node)),
+                ));
+            }
+            $versions[$key] = $node->id;
+            if ($node->parentId === null && $node->language === null && in_array($node->slug, $prefixes, true)) {
+                $add('error', $this->pageLabel($state, $node->id), sprintf(
+                    'The address /%s/ belongs to the pages in that language. Change the slug.',
+                    $node->slug,
+                ));
+            }
+        }
+
+        // Translations left behind by this changeset, or that it changes without catching up.
+        $edited = [];
+        foreach ($items as $item) {
+            if ($item->get('kind') === 'revision') {
+                $edited[(int)$item->get('target_id')] = true;
+            }
+        }
+        foreach ((new TranslationStatus())->outdated($state) as $id => $changes) {
+            $original = (int)$state->node($id)?->translationOf;
+            if ($state->isVisible($id) && (isset($edited[$id]) || isset($edited[$original]))) {
+                $add('warning', $this->pageLabel($state, $id), sprintf(
+                    'Its original, %s, has changed since this translation (%s). Update it, then mark it as matching the original.',
+                    $this->pageLabel($state, $original),
+                    TranslationStatus::names($changes),
+                ));
+            }
+        }
+
         return $results;
     }
 
@@ -201,7 +242,12 @@ class CheckRunner
             $add('warning', $label, 'This page won\'t be visible: its parent page isn\'t on the site.');
         }
 
-        $context = new RenderContext($state, new NullComponentRenderer(), nodeId: $nodeId);
+        $context = new RenderContext(
+            $state,
+            new NullComponentRenderer(),
+            new MediaUrls(language: $node->language),
+            nodeId: $nodeId,
+        );
         $this->markdown->render($node->body, $context);
         foreach ($context->diagnostics->all() as $diagnostic) {
             $add($diagnostic['level'], $label, $diagnostic['message']);

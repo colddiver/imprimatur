@@ -5,6 +5,7 @@ namespace App\Controller;
 
 use App\Contact\ContactService;
 use App\Network\ClientIp;
+use App\Site\SiteLocale;
 use App\Site\SiteNode;
 use App\Site\SiteRenderer;
 use App\Site\SiteState;
@@ -52,10 +53,18 @@ class ContactController extends AppController
                 ->withStringBody((new SiteRenderer())->notFound($state));
         }
 
+        return SiteLocale::in($state->language($node), fn(): Response => $this->submit($state, $node));
+    }
+
+    /**
+     * Runs in the page's language, which the messages shown on it are in.
+     */
+    private function submit(SiteState $state, SiteNode $node): Response
+    {
         if (!$this->sameOrigin()) {
             return $this->page($state, $node, 403, [
                 'status' => 'invalid',
-                'notice' => 'The message wasn\'t sent: the form must be sent from this site\'s own page.',
+                'notice' => __('The message wasn\'t sent: the form must be sent from this site\'s own page.'),
             ]);
         }
 

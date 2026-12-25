@@ -277,6 +277,110 @@ class AdminTest extends ContentTestCase
         $this->assertSame('', (new SettingsService())->get('publish_by_other'));
     }
 
+    public function testAdminAddsALanguageAndAnEditorTranslatesAPage(): void
+    {
+        $ids = $this->publishBasicSite();
+        $this->signIn('admin');
+        $this->admin();
+        $this->get('/admin/pages/' . $ids['apps']);
+        $this->assertResponseNotContains('id="translations"');
+
+        $this->admin();
+        $this->post('/admin/settings', ['site_name' => 'Example', 'languages' => 'en, klingon']);
+        $this->assertSame('en', (string)(new SettingsService())->languages());
+        $this->admin();
+        $this->post('/admin/settings', ['site_name' => 'Example', 'languages' => 'en, FR']);
+        $this->assertSame('en, fr', (string)(new SettingsService())->languages());
+        $this->admin();
+        $this->get('/admin/settings');
+        $this->assertResponseContains('name="site_texts[fr][site_name]"');
+        $this->admin();
+        $this->post('/admin/settings', ['site_name' => 'Example', 'site_texts' => ['fr' => ['site_name' => 'Exemple', 'site_tagline' => ''], 'xx' => ['site_name' => 'No']]]);
+        $this->assertSame(['fr' => ['site_name' => 'Exemple']], (new SettingsService())->texts());
+        $this->assertSame('en, fr', (string)(new SettingsService())->languages(), 'a form without the field keeps it');
+
+        $this->signIn('editor');
+        $this->admin();
+        $this->get('/admin/pages/' . $ids['apps']);
+        $this->assertResponseContains('/admin/pages/add?translation_of=' . $ids['apps'] . '&amp;language=fr');
+        $this->admin();
+        $this->get('/admin/pages/add?translation_of=' . $ids['apps'] . '&language=fr');
+        $this->assertResponseContains('name="translation_of" value="' . $ids['apps'] . '"');
+        $this->assertResponseContains('Our apps.');
+        $this->assertResponseNotContains('id="parent_id"');
+        $this->admin();
+        $this->post('/admin/pages/add', [
+            'title' => 'Applications', 'slug' => 'applications', 'body' => 'Nos applications.', 'layout' => 'default',
+            'type' => 'page', 'translation_of' => (string)$ids['apps'], 'language' => 'fr',
+        ]);
+        $node = FactoryLocator::get('Table')->get('Nodes')->find()->orderByDesc('id')->firstOrFail();
+        $this->assertSame(['fr', $ids['apps']], [$node->get('language'), $node->get('translation_of')]);
+        $this->assertRedirect('/admin/pages/' . $node->get('id'));
+        $this->admin();
+        $this->get('/admin/menus/main-fr');
+        $this->assertResponseContains('main (Français)');
+        $this->admin();
+        $this->get('/admin/menus/main-de');
+        $this->assertResponseCode(404);
+        $changeset = FactoryLocator::get('Table')->get('Changesets')->find()->orderByDesc('id')->firstOrFail();
+        $this->publisher->publish((int)$changeset->get('id'), null);
+        $this->admin();
+        $this->get('/admin/pages');
+        $this->assertResponseContains('title="Français">fr</span>');
+        $this->admin();
+        $this->get('/admin/pages/' . $ids['apps']);
+        $this->assertResponseContains('<a href="/admin/pages/' . $node->get('id') . '">edit</a>');
+    }
+
+    public function testAnEditorSeesWhatChangedInTheOriginalAndTranslatesAnImagesTexts(): void
+    {
+        $ids = $this->publishBasicSite();
+        (new SettingsService())->set('languages', 'en, fr');
+        $cs = (int)$this->changesets->create('FR', null, $this->author)->get('id');
+        $french = $this->changesets->savePage($cs, null, [
+            'title' => 'Applications', 'slug' => 'applications', 'translation_of' => $ids['apps'], 'language' => 'fr',
+        ], $this->author)['node_id'];
+        $this->media->upload($cs, 'boat', $this->pngFile(20, 20), 'boat.png', ['alt' => 'A boat'], $this->author);
+        $this->publisher->publish($cs, null);
+        $cs = (int)$this->changesets->create('EN', null, $this->author)->get('id');
+        $this->changesets->savePage($cs, $ids['apps'], ['body' => 'Our three apps.'], $this->author);
+        $this->publisher->publish($cs, null);
+
+        $this->signIn('editor');
+        $this->admin();
+        $this->get('/admin/pages');
+        $this->assertResponseContains('>original changed</span>');
+        $this->admin();
+        $this->get('/admin/pages/' . $ids['apps']);
+        $this->assertResponseContains('>original changed</span>', 'beside its French version');
+        $this->assertResponseNotContains('id="original-changes"');
+        $this->admin();
+        $this->get('/admin/pages/' . $french);
+        $this->assertResponseContains('<span class="add">+ Our three apps.</span>');
+        $this->assertResponseContains('<a href="/admin/pages/' . $ids['apps'] . '">Apps</a>');
+        $page = ['title' => 'Applications', 'slug' => 'applications', 'body' => 'Nos trois applications.', 'layout' => 'default'];
+        $cs = (int)$this->changesets->create('Catch up', null, $this->author)->get('id');
+        $this->session(['Imprimatur' => ['changeset' => $cs]]);
+        $this->admin();
+        $this->post('/admin/pages/' . $french, $page);
+        $this->admin();
+        $this->get('/admin/pages/' . $french);
+        $this->assertResponseContains('id="original-changes"', 'editing alone doesn\'t clear it');
+        $this->admin();
+        $this->post('/admin/pages/' . $french, $page + ['matches_original' => '1']);
+        $this->admin();
+        $this->get('/admin/pages/' . $french);
+        $this->assertResponseNotContains('id="original-changes"');
+
+        $this->admin();
+        $this->post('/admin/library/boat', [
+            'alt' => 'A boat', 'caption' => '', 'translations' => ['fr' => ['alt' => 'Un bateau', 'caption' => '']],
+        ]);
+        $this->admin();
+        $this->get('/admin/library/boat');
+        $this->assertResponseContains('name="translations[fr][alt]" lang="fr" value="Un bateau"');
+    }
+
     public function testAdminChoosesTheThemesColours(): void
     {
         $this->publishBasicSite();

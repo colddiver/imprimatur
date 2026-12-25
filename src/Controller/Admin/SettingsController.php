@@ -7,10 +7,12 @@ use App\Contact\ContactService;
 use App\Notification\NotificationService;
 use App\Payment\StripeClient;
 use App\Service\AdminBadges;
+use App\Service\LanguageService;
 use App\Service\PageCacheService;
 use App\Service\SettingsService;
 use App\Service\SiteIconException;
 use App\Service\SiteIconService;
+use App\Site\Languages;
 use App\Site\SiteRenderer;
 use App\Site\SiteStateFactory;
 use App\Theme\ThemeColors;
@@ -19,6 +21,7 @@ use Cake\Core\Configure;
 use Cake\Http\Response;
 use Cake\Mailer\Mailer;
 use Cake\Validation\Validation;
+use InvalidArgumentException;
 use Psr\Http\Message\UploadedFileInterface;
 use RuntimeException;
 use Throwable;
@@ -56,8 +59,35 @@ class SettingsController extends AdminController
             }
 
             $values = [];
-            foreach (['site_name', 'site_tagline', 'footer_text'] as $name) {
+            foreach (SettingsService::TEXTS as $name) {
                 $values[$name] = mb_substr(trim((string)$this->request->getData($name)), 0, 300);
+            }
+            // Fields the form didn't send keep their value.
+            if ($this->request->getData('languages') !== null) {
+                try {
+                    $languages = Languages::parse((string)$this->request->getData('languages'));
+                    $problem = (new LanguageService())->problem($languages);
+                } catch (InvalidArgumentException $e) {
+                    $problem = $e->getMessage();
+                }
+                if ($problem !== null) {
+                    $this->Flash->error($problem . ' Nothing was saved.');
+
+                    return $this->redirect('/admin/settings#languages');
+                }
+                $values['languages'] = (string)$languages;
+            }
+            $posted = $this->request->getData('site_texts');
+            if (is_array($posted)) {
+                $texts = $settings->texts();
+                foreach ($settings->languages()->others() as $code) {
+                    foreach (SettingsService::TEXTS as $name) {
+                        $texts[$code][$name] = mb_substr(trim((string)($posted[$code][$name] ?? '')), 0, 300);
+                    }
+                    $texts[$code] = array_filter($texts[$code], fn(string $text): bool => $text !== '');
+                }
+                $texts = array_filter($texts);
+                $values['site_texts'] = $texts === [] ? '' : (string)json_encode($texts, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
             }
             $values['publish_by_other'] = $this->request->getData('publish_by_other') ? '1' : '';
             $values['payments_enabled'] = $this->request->getData('payments_enabled') ? '1' : '';
@@ -133,6 +163,8 @@ class SettingsController extends AdminController
             return $this->redirect('/admin/settings');
         }
         $this->set('settings', $settings->all());
+        $this->set('languages', $settings->languages());
+        $this->set('siteTexts', $settings->texts());
         $this->set('iconCustom', $icon->isCustom());
         $this->set('themes', ThemeRegistry::all());
         $this->set('activeTheme', ThemeRegistry::active()->folder);

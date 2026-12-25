@@ -39,7 +39,7 @@ class SiteController extends AppController
             $feed = $page === null ? null : Feed::atom(
                 $state,
                 $page,
-                (string)(new SettingsService())->get('site_name'),
+                (string)(new SettingsService())->site($state->language($page))['site_name'],
                 rtrim((string)Configure::read('Imprimatur.siteUrl'), '/'),
             );
             if ($feed !== null) {
@@ -79,6 +79,6 @@ class SiteController extends AppController
         return $this->response
             ->withStatus(404)
             ->withType('html')
-            ->withStringBody($renderer->notFound($state));
+            ->withStringBody($renderer->notFound($state, language: $state->languages->ofPath($path)));
     }
 }

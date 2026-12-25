@@ -29,12 +29,12 @@
         <?= $content ?>
     </div>
 <?php if ($post !== null && ($post['newer'] || $post['older'])) : ?>
-    <nav class="article-pager" aria-label="Newer and older posts">
+    <nav class="article-pager" aria-label="<?= h(__d('bootstrap_theme', 'Newer and older posts')) ?>">
 <?php if ($post['newer']) : ?>
-        <a class="article-newer" href="<?= h($post['newer']['url']) ?>" rel="prev"><span>Newer</span><?= h($post['newer']['title']) ?></a>
+        <a class="article-newer" href="<?= h($post['newer']['url']) ?>" rel="prev"><span><?= h(__d('bootstrap_theme', 'Newer')) ?></span><?= h($post['newer']['title']) ?></a>
 <?php endif; ?>
 <?php if ($post['older']) : ?>
-        <a class="article-older" href="<?= h($post['older']['url']) ?>" rel="next"><span>Older</span><?= h($post['older']['title']) ?></a>
+        <a class="article-older" href="<?= h($post['older']['url']) ?>" rel="next"><span><?= h(__d('bootstrap_theme', 'Older')) ?></span><?= h($post['older']['title']) ?></a>
 <?php endif; ?>
     </nav>
 <?php endif; ?>

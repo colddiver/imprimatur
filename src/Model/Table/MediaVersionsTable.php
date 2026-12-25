@@ -19,6 +19,7 @@ class MediaVersionsTable extends Table
     {
         parent::initialize($config);
         $this->addBehavior('Timestamp', ['events' => ['Model.beforeSave' => ['created' => 'new']]]);
+        $this->getSchema()->setColumnType('translations', 'json');
         $this->belongsTo('MediaAssets');
     }
 

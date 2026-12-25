@@ -45,6 +45,10 @@ tests.
 - **Content never carries presentation.** No class, style or raw HTML in pages; a new component
   goes into `src/Markdown/ComponentRegistry.php`, the renderer, the editor and a template in every
   theme (the theme contract test checks that last part).
+- **Visitors read their own language.** A fixed text on the public site is written in English inside
+  `__('…')` in `src/`, or `__d('<folder>_theme', '…')` in a theme, and translated in every
+  `resources/locales/<language>/` (the app's `default.po`, the theme's own file);
+  `tests/TestCase/I18n/TranslationsTest.php` fails otherwise. The admin is in English, without `__()`.
 - **Every bug fix comes with a test.**
 
 ## Checks
@@ -75,6 +79,9 @@ build, and a smoke test of the built image. It runs on every pull request
 
 ## Easy to get wrong
 
+- **Adding a language:** copy `resources/locales/fr/` and the theme's, translate them, and import the
+  spam check's texts in `editor/src/contact.js`. CakePHP caches translations
+  (`tmp/cache/persistent/`): `bin/cake cache clear_all` after editing a `.po` file.
 - **Editing a migration that hasn't shipped:** the test database (`tmp/tests.sqlite`) and the ORM's
   schema cache (`tmp/cache/models/`) keep the old schema. Delete both, then
   `bin/cake cache clear_all`.

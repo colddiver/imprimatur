@@ -17,6 +17,7 @@ use Cake\Core\Configure;
 use Cake\Datasource\FactoryLocator;
 use Cake\Http\TestSuite\HttpClientTrait;
 use Cake\I18n\DateTime;
+use Cake\I18n\I18n;
 use Cake\TestSuite\IntegrationTestTrait;
 use Psr\Http\Message\RequestInterface;
 
@@ -212,6 +213,35 @@ class PaymentFlowTest extends ContentTestCase
         $this->door();
         $this->get('/_pay/thanks/' . $give . '/tip');
         $this->assertResponseContains('Thank you for your donation!');
+    }
+
+    public function testAFrenchPagesButtonSpeaksFrench(): void
+    {
+        (new SettingsService())->set('languages', 'en, fr');
+        $cs = (int)$this->changesets->create('FR', null, $this->author)->get('id');
+        $page = (string)$this->changesets->savePage($cs, null, [
+            'title' => 'Soutien', 'slug' => 'soutien', 'translation_of' => $this->page, 'language' => 'fr', 'meta_description' => 'x',
+            'body' => "::payment[Donner]{price=\"tip\" for=\"don\"}\n\n::payment[Chaque mois]{price=\"monthly\" for=\"don\"}\n",
+        ], $this->author)['node_id'];
+        $this->publisher->publish($cs, null);
+
+        $this->door();
+        $this->get('/fr/soutien/');
+        $this->assertResponseContains('Montant au choix');
+        $this->assertResponseRegExp('~5\s\$\s?CA par mois~u');
+        $this->door();
+        $this->get("/_pay/thanks/$page/tip");
+        $this->assertResponseContains("Merci pour votre don\u{a0}!");
+
+        $this->stripeAnswers();
+        $this->door();
+        $this->post('/_pay', ['page' => $page, 'price' => 'tip']);
+        $this->assertSame('donate', $this->sessions[0]['submit_type']);
+        $this->door('public', ['Origin' => 'https://evil.example.com']);
+        $this->post('/_pay', ['page' => $page, 'price' => 'tip']);
+        $this->assertResponseCode(403);
+        $this->assertResponseContains('Le paiement n’a pas commencé');
+        $this->assertSame('en_US', I18n::getLocale());
     }
 
     public function testOnlyAButtonOnALivePageCanBeUsed(): void

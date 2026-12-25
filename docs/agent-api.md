@@ -19,12 +19,12 @@ How AI agents (a content agent, a triage bot…) work on the site. They create c
 | `GET /changesets/{id}` | | Items, checks (errors block publishing), links |
 | `GET /changesets/{id}/nodes/{node}` | | A page as it is in the changeset |
 | `PUT /changesets/{id}/nodes/{node}` | any of `title`, `slug`, `body`, `excerpt`, `meta_description`, `layout`, `tags`, `post_date` | `node_id`, `revision_id`, `path`, `preview_url` |
-| `POST /changesets/{id}/nodes` | the same plus `parent_id`, `position`, and `type`: `post` for a post (news, an article) | as above, for a new page |
+| `POST /changesets/{id}/nodes` | the same plus `parent_id`, `position`, `type` (`post` for a post: news, an article), and for a site in several languages `language` and `translation_of` | as above, for a new page |
 | `POST /changesets/{id}/moves` | `node_id`, `parent_id` (null for top level), `position` | |
 | `POST /changesets/{id}/deletes` | `node_id` | |
 | `PUT /changesets/{id}/menus/{name}` | `entries`: `[{label, node_id or url, children}]` | |
-| `POST /changesets/{id}/media` | multipart: `file` (JPEG, PNG, WebP, AVIF, GIF, SVG, PDF or MP4), `name`, `alt`, `caption`, `focal_x`, `focal_y` | `asset_id`, `version_id`, `name`; an existing name adds a new version. SVG is sanitized (no scripts or outside links). |
-| `PATCH /changesets/{id}/media/{name}` | `alt`, `caption`, `focal_x`, `focal_y` | `version_id` |
+| `POST /changesets/{id}/media` | multipart: `file` (JPEG, PNG, WebP, AVIF, GIF, SVG, PDF or MP4), `name`, `alt`, `caption`, `focal_x`, `focal_y`, `translations` (JSON) | `asset_id`, `version_id`, `name`; an existing name adds a new version. SVG is sanitized (no scripts or outside links). |
+| `PATCH /changesets/{id}/media/{name}` | `alt`, `caption`, `focal_x`, `focal_y`, and `translations` for other languages: `{"fr": {"alt": "…", "caption": "…"}}`. What is left out is kept; an empty text removes it. | `version_id` |
 | `GET /changesets/{id}/media/{name}/file` | | The file as the changeset uses it, so an agent can look at an image (to write its alt text, for example) |
 | `POST /changesets/{id}/redirects` | `from_path`, `node_id` or `url` | |
 | `DELETE /changesets/{id}/items/{item}` | | drops one change |
@@ -52,6 +52,8 @@ Errors an agent can fix come back as **422** with `error` and either `fields` (v
 - Anything unverified: `[TO CONFIRM: what]`. It blocks publishing until a person resolves it.
 - A post dated in the future is **scheduled**: publish it now, and visitors see it from its `post_date` (UTC). Until then it is left out of the live site, its lists and its feed, so don't link to it from a page that is already live.
 - A top-level page with the slug `home` is the home page.
+- **Translations**, when `languages` in `GET /site` lists more than one (the main language first): create the page with `translation_of` (the page's id) and `language` (`fr`). It is a page of its own, with its own title, slug and body; its layout, sharing image, post date and place come from the original unless you give them. Translate a parent before its subpages, and the home page first. Keep links as they are: `page:12` leads to page 12 in the reader's language when it has a translation, so only the text around it changes (a `#section` must be the translated heading's, so link to the translation's own id there). A page can only be under a page in its own language. Another language's menus are `main-fr` and `footer-fr`; while they are empty, the main language's are used, leading to the translated pages. Languages are added by an Admin in Settings. The site's fixed texts (the contact form, "Coming soon", dates) are translated already; what a component's attributes say isn't: a payment button's label and its `for` are in the page's language (`for="don"`: "Merci pour votre don !").
+- **Keeping translations up to date:** in `GET /site`, `outdated: true` marks a translation whose original's text has changed since it was made. `GET` the page: `original_changes` has the changed texts (`title`, `body`, `excerpt`, `meta_description`), each `old` (what was translated) and `new`. Bring the changes over, then save with `matches_original: true`; an edit without it leaves the page marked. When you change a page that has translations, update them in the same changeset: the checks warn about the ones left behind. An image's alt text and caption in other languages go on the media (`translations`); alt text written on a page is in that page's language.
 
 ## Standard product page
 

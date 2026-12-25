@@ -63,7 +63,7 @@ class PageCacheService
                 file_put_contents($dir . '/index.html', $this->renderer->page($state, $node)->html);
                 $count++;
                 $siteUrl = rtrim((string)Configure::read('Imprimatur.siteUrl'), '/');
-                $feed = Feed::atom($state, $node, (string)$this->settings()->get('site_name'), $siteUrl);
+                $feed = Feed::atom($state, $node, (string)$this->settings()->site($state->language($node))['site_name'], $siteUrl);
                 if ($feed !== null) {
                     file_put_contents($dir . '/feed.xml', $feed);
                 }

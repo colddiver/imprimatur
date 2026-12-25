@@ -46,7 +46,7 @@ class PreviewController extends AppController
         $node = $state->findByPath($path);
         if ($node === null) {
             return $this->response->withStatus(404)->withType('html')
-                ->withStringBody($renderer->notFound($state, $base, $banner));
+                ->withStringBody($renderer->notFound($state, $base, $banner, $state->languages->ofPath($path)));
         }
         // A preview shows scheduled posts; the banner says when the live site will.
         if ($node->isScheduledAfter(gmdate('Y-m-d H:i:s'))) {
@@ -79,7 +79,8 @@ class PreviewController extends AppController
             ->withHeader('Cache-Control', 'no-store')
             ->withHeader('X-Robots-Tag', 'noindex');
         if ($node === null) {
-            return $response->withStatus(404)->withStringBody($renderer->notFound($state, $base, $banner));
+            return $response->withStatus(404)
+                ->withStringBody($renderer->notFound($state, $base, $banner, $state->languages->ofPath($path)));
         }
 
         return $response->withStringBody($renderer->page($state, $node, $base, $banner)->html);

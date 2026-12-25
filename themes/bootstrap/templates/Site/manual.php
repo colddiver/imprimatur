@@ -21,7 +21,7 @@ $onThisPage = function () use ($sections): string {
         $items .= '<li><a href="#' . h($section['id']) . '">' . h($section['text']) . '</a></li>';
     }
 
-    return '<ul class="manual-sections list-unstyled" aria-label="On this page">' . $items . '</ul>';
+    return '<ul class="manual-sections list-unstyled" aria-label="' . h(__d('bootstrap_theme', 'On this page')) . '">' . $items . '</ul>';
 };
 ?>
 <?= $this->element('page_head') ?>
@@ -29,8 +29,8 @@ $onThisPage = function () use ($sections): string {
 <?php if ($hasMenu) : ?>
     <aside class="col-lg-3 manual-aside">
         <details class="manual-menu" open>
-            <summary>Contents</summary>
-            <nav aria-label="<?= h($guide !== null ? $guide['title'] : 'On this page') ?>">
+            <summary><?= h(__d('bootstrap_theme', 'Contents')) ?></summary>
+            <nav aria-label="<?= h($guide !== null ? $guide['title'] : __d('bootstrap_theme', 'On this page')) ?>">
 <?php if ($guide !== null) : ?>
                 <ul class="manual-pages list-unstyled">
 <?php foreach ($guide['pages'] as $entry) : ?>
@@ -58,12 +58,12 @@ $onThisPage = function () use ($sections): string {
             <?= $content ?>
         </div>
 <?php if ($guide !== null && ($guide['previous'] || $guide['next'])) : ?>
-        <nav class="manual-pager" aria-label="Previous and next pages">
+        <nav class="manual-pager" aria-label="<?= h(__d('bootstrap_theme', 'Previous and next pages')) ?>">
 <?php if ($guide['previous']) : ?>
-            <a class="manual-previous" href="<?= h($guide['previous']['url']) ?>" rel="prev"><span>Previous</span><?= h($guide['previous']['title']) ?></a>
+            <a class="manual-previous" href="<?= h($guide['previous']['url']) ?>" rel="prev"><span><?= h(__d('bootstrap_theme', 'Previous')) ?></span><?= h($guide['previous']['title']) ?></a>
 <?php endif; ?>
 <?php if ($guide['next']) : ?>
-            <a class="manual-next" href="<?= h($guide['next']['url']) ?>" rel="next"><span>Next</span><?= h($guide['next']['title']) ?></a>
+            <a class="manual-next" href="<?= h($guide['next']['url']) ?>" rel="next"><span><?= h(__d('bootstrap_theme', 'Next')) ?></span><?= h($guide['next']['title']) ?></a>
 <?php endif; ?>
         </nav>
 <?php endif; ?>

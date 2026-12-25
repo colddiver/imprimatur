@@ -12,7 +12,11 @@ namespace App\Site;
  * redirects works from a SiteState, so preview and live can never diverge.
  *
  * Paths: a root page with the slug `home` is the home page, `/`. Any other page lives at the
- * slugs of its ancestors and itself: `/apps/example-app/`.
+ * slugs of its ancestors and itself: `/apps/example-app/`. Pages in another language than the
+ * site's main one live under its prefix, with a home page of their own: `/fr/`, `/fr/apps/`.
+ *
+ * Translations: a page and those made from it (translationOf) are one group, with at most one
+ * page per language.
  *
  * Scheduled posts: a state "as of" a moment (asOf()) leaves out the posts dated after it, as if
  * they weren't published yet: no path, so no page, list entry, feed entry, link or sitemap line.
@@ -35,6 +39,7 @@ final class SiteState
      * @param int|null $changesetId The changeset applied, or null for the published state.
      * @param string|null $asOf UTC "YYYY-MM-DD HH:MM:SS": posts dated later are left out. Null
      *   shows every post.
+     * @param \App\Site\Languages $languages The site's languages.
      */
     public function __construct(
         private readonly array $nodes,
@@ -42,6 +47,7 @@ final class SiteState
         private readonly array $menus,
         public readonly ?int $changesetId = null,
         public readonly ?string $asOf = null,
+        public readonly Languages $languages = new Languages(),
     ) {
     }
 
@@ -50,7 +56,7 @@ final class SiteState
      */
     public function asOf(string $now): self
     {
-        return new self($this->nodes, $this->media, $this->menus, $this->changesetId, $now);
+        return new self($this->nodes, $this->media, $this->menus, $this->changesetId, $now, $this->languages);
     }
 
     /**
@@ -115,8 +121,12 @@ final class SiteState
         if ($this->asOf !== null && $node->isScheduledAfter($this->asOf)) {
             return null;
         }
+        // Written in a language the site no longer has.
+        if (!$this->languages->has($this->language($node))) {
+            return null;
+        }
         if ($node->parentId === null) {
-            $path = $node->slug === self::HOME_SLUG ? '/' : '/' . $node->slug . '/';
+            $path = $this->languages->prefix($this->language($node)) . ($node->slug === self::HOME_SLUG ? '/' : '/' . $node->slug . '/');
         } else {
             $parentPath = $this->path($node->parentId);
             if ($parentPath === null) {
@@ -126,6 +136,72 @@ final class SiteState
         }
 
         return $this->paths[$id] = $path;
+    }
+
+    /**
+     * The language a page is written in.
+     */
+    public function language(SiteNode $node): string
+    {
+        return $node->language ?? $this->languages->main();
+    }
+
+    /**
+     * The visible versions of a page by language, itself included, in the site's language order.
+     *
+     * @return array<string, \App\Site\SiteNode>
+     */
+    public function translations(SiteNode $node): array
+    {
+        if ($this->languages->others() === []) {
+            return [$this->language($node) => $node];
+        }
+        $group = self::translationGroup($node);
+        $found = [];
+        foreach ($this->nodes as $other) {
+            if (self::translationGroup($other) === $group && $this->isVisible($other->id)) {
+                $found[$this->language($other)] ??= $other;
+            }
+        }
+        $found[$this->language($node)] = $node;
+        $ordered = [];
+        foreach ($this->languages->all() as $code) {
+            if (isset($found[$code])) {
+                $ordered[$code] = $found[$code];
+            }
+        }
+
+        return $ordered;
+    }
+
+    /**
+     * The version of a page a reader of $language gets: its translation, or the page itself
+     * when there is none.
+     */
+    public function inLanguage(int $id, string $language): int
+    {
+        $node = $this->nodes[$id] ?? null;
+        if ($node === null || $this->language($node) === $language) {
+            return $id;
+        }
+
+        return ($this->translations($node)[$language] ?? $node)->id;
+    }
+
+    /**
+     * What a page and its translations have in common: the id of the page they were made from.
+     */
+    public static function translationGroup(SiteNode $node): int
+    {
+        return $node->translationOf ?? $node->id;
+    }
+
+    /**
+     * A language's home page, or null while it has none.
+     */
+    public function home(string $language): ?SiteNode
+    {
+        return $this->findByPath($this->languages->prefix($language) . '/');
     }
 
     /**

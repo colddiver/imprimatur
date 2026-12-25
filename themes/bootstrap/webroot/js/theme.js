@@ -67,6 +67,8 @@
 (function () {
     'use strict';
 
+    // In the page's language, from the script tag (templates/element/document.php).
+    var texts = JSON.parse((document.currentScript && document.currentScript.getAttribute('data-texts')) || '{}');
     var dialog = null;
     var items = [];
     var index = 0;
@@ -75,15 +77,18 @@
     function build() {
         dialog = document.createElement('dialog');
         dialog.className = 'lightbox';
-        dialog.setAttribute('aria-label', 'Image');
+        dialog.setAttribute('aria-label', texts.image || 'Image');
         dialog.innerHTML =
             '<figure class="lightbox-figure"><img class="lightbox-image" alt="">' +
             '<figcaption class="lightbox-caption"></figcaption></figure>' +
             '<p class="lightbox-count" aria-live="polite"></p>' +
-            '<button type="button" class="lightbox-button lightbox-prev" aria-label="Previous image">&#8249;</button>' +
-            '<button type="button" class="lightbox-button lightbox-next" aria-label="Next image">&#8250;</button>' +
-            '<button type="button" class="lightbox-button lightbox-close" aria-label="Close">&#215;</button>';
+            '<button type="button" class="lightbox-button lightbox-prev">&#8249;</button>' +
+            '<button type="button" class="lightbox-button lightbox-next">&#8250;</button>' +
+            '<button type="button" class="lightbox-button lightbox-close">&#215;</button>';
         document.body.appendChild(dialog);
+        dialog.querySelector('.lightbox-prev').setAttribute('aria-label', texts.previous || 'Previous image');
+        dialog.querySelector('.lightbox-next').setAttribute('aria-label', texts.next || 'Next image');
+        dialog.querySelector('.lightbox-close').setAttribute('aria-label', texts.close || 'Close');
 
         dialog.querySelector('.lightbox-prev').addEventListener('click', function () { show(index - 1); });
         dialog.querySelector('.lightbox-next').addEventListener('click', function () { show(index + 1); });

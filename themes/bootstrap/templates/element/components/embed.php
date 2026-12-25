@@ -15,7 +15,7 @@ if (!$video) {
     return;
 }
 $poster = $attributes['poster'] ?? null;
-$title = trim((string)$label) !== '' ? (string)$label : 'Video';
+$title = trim((string)$label) !== '' ? (string)$label : __d('bootstrap_theme', 'Video');
 ?>
 <figure class="embed my-4">
     <div class="embed-frame ratio ratio-16x9" data-embed="<?= h($video['embedUrl']) ?>" data-embed-title="<?= h($title) ?>">
@@ -26,7 +26,7 @@ $title = trim((string)$label) !== '' ? (string)$label : 'Video';
             <span class="embed-play" aria-hidden="true"><svg width="32" height="32" focusable="false"><use href="<?= h($themeUrl) ?>icons.svg#play-fill"></use></svg></span>
             <span class="embed-text">
                 <span class="embed-title"><?= h($title) ?></span>
-                <span class="embed-note">Plays from <?= h($video['name']) ?> when you click</span>
+                <span class="embed-note"><?= h(__d('bootstrap_theme', 'Plays from {0} when you click', $video['name'])) ?></span>
             </span>
         </a>
     </div>

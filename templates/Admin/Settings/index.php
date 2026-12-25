@@ -2,6 +2,8 @@
 /**
  * @var \App\View\AppView $this
  * @var array<string, mixed> $settings
+ * @var \App\Site\Languages $languages
+ * @var array<string, array<string, string>> $siteTexts The site's texts in its other languages.
  * @var bool $iconCustom
  * @var string $iconVersion
  * @var array<string, \App\Theme\Theme> $themes
@@ -16,6 +18,7 @@
 
 use App\Notification\NotificationService;
 use App\Service\AdminBadges;
+use App\Site\Languages;
 
 $this->assign('title', 'Settings');
 $this->assign('subtitle', 'These apply immediately, without a changeset.');
@@ -33,6 +36,20 @@ $this->start('actions');
     <div class="mb-3"><label class="form-label" for="site_name">Site name</label><input class="form-control" id="site_name" name="site_name" value="<?= h((string)$settings['site_name']) ?>" required></div>
     <div class="mb-3"><label class="form-label" for="site_tagline">Tagline</label><input class="form-control" id="site_tagline" name="site_tagline" value="<?= h((string)$settings['site_tagline']) ?>"></div>
     <div class="mb-3"><label class="form-label" for="footer_text">Footer text</label><input class="form-control" id="footer_text" name="footer_text" value="<?= h((string)$settings['footer_text']) ?>" placeholder="© year and site name"></div>
+
+    <div class="mb-3">
+        <label class="form-label" for="languages">Languages</label>
+        <input class="form-control" id="languages" name="languages" value="<?= h((string)$languages) ?>" aria-describedby="languages_help" autocapitalize="off" spellcheck="false">
+        <div class="form-text" id="languages_help">The main one first, then any others: <code>en, fr</code>. Pages in another language live under its code (<code>/fr/</code>); to translate a page, open it in Pages.</div>
+    </div>
+<?php foreach ($languages->others() as $code) : ?>
+    <fieldset class="mb-3 border rounded p-3">
+        <legend class="form-label fs-6 float-none w-auto px-2 mb-0">In <?= h(Languages::name($code)) ?> <small class="text-body-secondary">(empty: as above)</small></legend>
+<?php foreach (['site_name' => 'Site name', 'site_tagline' => 'Tagline', 'footer_text' => 'Footer text'] as $name => $label) : ?>
+        <div class="mb-2"><label class="form-label" for="<?= h($name . '_' . $code) ?>"><?= h($label) ?></label><input class="form-control" id="<?= h($name . '_' . $code) ?>" name="site_texts[<?= h($code) ?>][<?= h($name) ?>]" lang="<?= h($code) ?>" value="<?= h($siteTexts[$code][$name] ?? '') ?>"></div>
+<?php endforeach; ?>
+    </fieldset>
+<?php endforeach; ?>
 
     <fieldset class="mb-3">
         <legend class="form-label fs-6">Site icon</legend>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Test\TestCase\Contact;
 
 use App\Contact\ContactForm;
+use App\Site\SiteLocale;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -55,6 +56,16 @@ class ContactFormTest extends TestCase
         $this->assertArrayHasKey('subject', $result['errors']);
         $this->assertSame('', $result['values']['subject']);
         $this->assertArrayHasKey('subject', ContactForm::validate($this->valid(['subject' => ['general']]))['errors']);
+    }
+
+    public function testErrorsAreInThePagesLanguage(): void
+    {
+        $errors = SiteLocale::in('fr', fn(): array => ContactForm::validate($this->valid(['email' => '', 'message' => 'Allo']))['errors']);
+        $this->assertSame('Indiquez votre adresse courriel pour que nous puissions vous répondre.', $errors['email']);
+        $this->assertSame("Votre message est trop court\u{a0}: au moins 10 caractères.", $errors['message']);
+        // What the form offers is what it accepts, and what the owner reads stays in English.
+        $this->assertSame(array_keys(ContactForm::SUBJECTS), array_keys(ContactForm::subjects()));
+        $this->assertSame(ContactForm::SUBJECTS, ContactForm::subjects());
     }
 
     public function testMessageLength(): void

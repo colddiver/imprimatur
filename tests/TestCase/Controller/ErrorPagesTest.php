@@ -5,11 +5,13 @@ namespace App\Test\TestCase\Controller;
 
 use App\Controller\ErrorController;
 use App\Error\AppExceptionRenderer;
+use App\Service\SettingsService;
 use App\Test\TestCase\ContentTestCase;
 use Cake\Core\Configure;
 use Cake\Http\Exception\NotFoundException;
 use Cake\Http\Response;
 use Cake\Http\ServerRequest;
+use Cake\I18n\I18n;
 use Cake\TestSuite\IntegrationTestTrait;
 
 /**
@@ -77,6 +79,20 @@ class ErrorPagesTest extends ContentTestCase
         $this->assertResponseContains('class="site-header"');
         $this->assertResponseContains('Something went wrong on our side');
         $this->assertResponseNotContains('siteUrl', 'never the exception message');
+    }
+
+    public function testErrorsAreInTheSitesLanguage(): void
+    {
+        (new SettingsService())->set('languages', 'fr');
+        $this->door('public');
+        $this->get($this->missingMedia());
+        $this->assertResponseCode(404);
+        $this->assertResponseContains('<html lang="fr">');
+        $this->assertResponseContains('<h1 class="page-title">Page introuvable</h1>');
+        $this->assertSame('en_US', I18n::getLocale(), 'back to the app\'s');
+        $this->door('admin');
+        $this->get($this->missingMedia());
+        $this->assertResponseNotContains('introuvable');
     }
 
     public function testAdminDoorKeepsItsOwnErrorPage(): void

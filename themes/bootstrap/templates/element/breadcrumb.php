@@ -20,6 +20,6 @@ foreach ($breadcrumbs as $crumb) {
 }
 $this->Breadcrumbs->add(h($current), null, ['class' => 'breadcrumb-item active', 'aria-current' => 'page']);
 ?>
-    <nav aria-label="Breadcrumb">
+    <nav aria-label="<?= h(__d('bootstrap_theme', 'Breadcrumb')) ?>">
         <?= $this->Breadcrumbs->render(['class' => trim('breadcrumb ' . ($class ?? ''))]) . "\n" ?>
     </nav>

@@ -75,6 +75,9 @@ class ChangesetReview
                             $entry['fields'][$field] = ['old' => $old[$field] ?? null, 'new' => $new[$field] ?? null];
                         }
                     }
+                    if ($old !== null && ($old['translated_revision_id'] ?? null) !== ($new['translated_revision_id'] ?? null)) {
+                        $entry['fields']['translation'] = ['old' => null, 'new' => 'marked as matching the original'];
+                    }
                     unset($node);
                     break;
                 case 'move':

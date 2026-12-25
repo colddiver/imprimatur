@@ -9,7 +9,7 @@ if (!$subpages) {
     return;
 }
 ?>
-<section class="subpages mt-5" aria-label="In this section">
+<section class="subpages mt-5" aria-label="<?= h(__d('bootstrap_theme', 'In this section')) ?>">
     <div class="row row-cols-1 row-cols-md-2 g-3">
 <?php foreach ($subpages as $sub) : ?>
         <div class="col">

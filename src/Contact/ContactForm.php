@@ -22,6 +22,20 @@ final class ContactForm
     public const MESSAGE_MAX = 5000;
 
     /**
+     * The subjects as the form shows them, in the page's language. SUBJECTS is what the site's
+     * owner reads.
+     *
+     * @return array<string, string>
+     */
+    public static function subjects(): array
+    {
+        return [
+            'general' => __('General question'),
+            'privacy' => __('Privacy request (access, correction or deletion of your data)'),
+        ];
+    }
+
+    /**
      * Cleans and checks a posted form.
      *
      * @param array<string, mixed> $data The posted fields.
@@ -33,7 +47,7 @@ final class ContactForm
 
         $errors = [];
         if (!mb_check_encoding($text('name') . $text('email') . $text('message'), 'UTF-8')) {
-            $errors['message'] = 'The form contains characters that can\'t be read. Remove them and send again.';
+            $errors['message'] = __('The form contains characters that can\'t be read. Remove them and send again.');
         }
 
         $name = self::singleLine($text('name'));
@@ -47,26 +61,26 @@ final class ContactForm
         ));
 
         if (mb_strlen($name) > self::NAME_MAX) {
-            $errors['name'] = sprintf('Your name can be at most %d characters.', self::NAME_MAX);
+            $errors['name'] = __('Your name can be at most {0} characters.', self::NAME_MAX);
         }
         if ($email === '') {
-            $errors['email'] = 'Enter your email address, so we can answer.';
+            $errors['email'] = __('Enter your email address, so we can answer.');
         } elseif (mb_strlen($email) > self::EMAIL_MAX || !Validation::email($email)) {
-            $errors['email'] = 'Enter a valid email address, like name@example.com.';
+            $errors['email'] = __('Enter a valid email address, like name@example.com.');
         }
         if (!array_key_exists($subject, self::SUBJECTS)) {
-            $errors['subject'] = 'Choose what your message is about.';
+            $errors['subject'] = __('Choose what your message is about.');
             $subject = '';
         }
         $length = mb_strlen($message);
         if (isset($errors['message'])) {
             // Unreadable text, reported above.
         } elseif ($length === 0) {
-            $errors['message'] = 'Write your message.';
+            $errors['message'] = __('Write your message.');
         } elseif ($length < self::MESSAGE_MIN) {
-            $errors['message'] = sprintf('Your message is too short: at least %d characters.', self::MESSAGE_MIN);
+            $errors['message'] = __('Your message is too short: at least {0} characters.', self::MESSAGE_MIN);
         } elseif ($length > self::MESSAGE_MAX) {
-            $errors['message'] = sprintf('Your message is too long: at most %d characters (it has %d).', self::MESSAGE_MAX, $length);
+            $errors['message'] = __('Your message is too long: at most {0} characters (it has {1}).', self::MESSAGE_MAX, $length);
         }
 
         return [

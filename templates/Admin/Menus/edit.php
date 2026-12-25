@@ -2,8 +2,9 @@
 /**
  * @var \App\View\AppView $this
  * @var string $name
- * @var list<string> $menus
+ * @var array<string, string> $menus Their labels, by name.
  * @var string $text
+ * @var bool $inherits This language has no such menu yet.
  * @var list<array{id: int, title: string, path: string|null}> $pages
  */
 $this->assign('title', 'Menu: ' . $name);
@@ -11,11 +12,14 @@ $this->assign('heading', 'Menus');
 ?>
 <div class="mb-3">
     <ul class="nav nav-pills">
-<?php foreach ($menus as $menu) : ?>
-        <li class="nav-item"><a class="nav-link<?= $menu === $name ? ' active' : '' ?>" href="/admin/menus/<?= h($menu) ?>"><?= h($menu) ?></a></li>
+<?php foreach ($menus as $menu => $label) : ?>
+        <li class="nav-item"><a class="nav-link<?= $menu === $name ? ' active' : '' ?>" href="/admin/menus/<?= h($menu) ?>"><?= h($label) ?></a></li>
 <?php endforeach; ?>
     </ul>
 </div>
+<?php if ($inherits) : ?>
+<div class="callout callout-info">Empty, so the site uses the main language's menu here, leading to the translated pages with their titles. Add entries to give this language a menu of its own.</div>
+<?php endif; ?>
 <div class="row g-4">
     <div class="col-lg-7">
         <form method="post" class="card card-outline card-primary card-body">

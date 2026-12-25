@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Markdown\MediaUrls;
+use App\Site\Languages;
 use App\Site\SiteState;
 use App\Theme\ThemeRegistry;
 use Cake\Datasource\EntityInterface;
@@ -55,7 +56,8 @@ class MediaService
      * Adds a file to the library as a new version of an asset (created if the name is new),
      * inside a changeset.
      *
-     * @param array{alt?: string|null, caption?: string|null, focal_x?: float|null, focal_y?: float|null} $meta
+     * @param array{alt?: string|null, caption?: string|null, focal_x?: float|null, focal_y?: float|null, translations?: mixed} $meta
+     *   translations: the alt text and caption in the site's other languages, by code.
      * @return array{asset_id: int, version_id: int, name: string, sha256: string}
      */
     public function upload(int $changesetId, string $name, string $file, ?string $originalName, array $meta, Author $author): array
@@ -121,7 +123,8 @@ class MediaService
     /**
      * Changes an asset's alt text, caption or focal point: a new version with the same file.
      *
-     * @param array{alt?: string|null, caption?: string|null, focal_x?: float|null, focal_y?: float|null} $meta
+     * @param array{alt?: string|null, caption?: string|null, focal_x?: float|null, focal_y?: float|null, translations?: mixed} $meta
+     *   translations: as for upload(); languages and texts left out keep theirs.
      */
     public function updateMeta(int $changesetId, string $name, array $meta, Author $author): int
     {
@@ -152,7 +155,8 @@ class MediaService
             'focal_x' => $current->get('focal_x'),
             'focal_y' => $current->get('focal_y'),
         ];
-        $versionId = $this->createVersion((int)$asset->get('id'), $file, $meta, $author);
+        $translations = (array)$current->get('translations');
+        $versionId = $this->createVersion((int)$asset->get('id'), $file, $meta, $author, $translations);
         $changesets->addMediaVersion($changesetId, (int)$asset->get('id'), $versionId, $asset->get('published_version_id'));
 
         return $versionId;
@@ -506,14 +510,17 @@ class MediaService
     /**
      * @param array<string, mixed> $file
      * @param array<string, mixed> $meta
+     * @param array<string, array<string, string>> $translations The ones to start from.
      */
-    private function createVersion(int $assetId, array $file, array $meta, Author $author): int
+    private function createVersion(int $assetId, array $file, array $meta, Author $author, array $translations = []): int
     {
+        $translations = self::translations($meta['translations'] ?? [], $translations);
         $versions = $this->table('MediaVersions');
         $version = $versions->newEntity($file + [
             'media_asset_id' => $assetId,
             'alt' => isset($meta['alt']) && trim((string)$meta['alt']) !== '' ? trim((string)$meta['alt']) : null,
             'caption' => isset($meta['caption']) && trim((string)$meta['caption']) !== '' ? trim((string)$meta['caption']) : null,
+            'translations' => $translations === [] ? null : $translations,
             'focal_x' => isset($meta['focal_x']) ? (float)$meta['focal_x'] : 0.5,
             'focal_y' => isset($meta['focal_y']) ? (float)$meta['focal_y'] : 0.5,
         ] + $author->fields(), ['accessibleFields' => ['*' => true]]);
@@ -522,6 +529,43 @@ class MediaService
         }
 
         return (int)$version->get('id');
+    }
+
+    /**
+     * The alt texts and captions in other languages, checked and added to $current; an empty text
+     * removes its translation.
+     *
+     * @param array<string, array<string, string>> $current
+     * @return array<string, array<string, string>>
+     */
+    private static function translations(mixed $given, array $current): array
+    {
+        if (!is_array($given)) {
+            throw new ChangesetException('Translations are given by language: {"fr": {"alt": "…", "caption": "…"}}.');
+        }
+        $languages = (new SettingsService())->languages();
+        foreach ($given as $code => $texts) {
+            $language = Languages::normalize((string)$code);
+            if ($language === null || !in_array($language, $languages->others(), true)) {
+                throw new ChangesetException(sprintf(
+                    '"%s" isn\'t one of the site\'s other languages (Settings). The main language\'s texts are alt and caption.',
+                    $code,
+                ));
+            }
+            foreach (['alt' => 500, 'caption' => 1000] as $field => $limit) {
+                if (!is_array($texts) || !array_key_exists($field, $texts)) {
+                    continue;
+                }
+                $text = is_scalar($texts[$field]) ? trim((string)$texts[$field]) : '';
+                if (mb_strlen($text) > $limit) {
+                    throw new ChangesetException(sprintf('The %s in %s is limited to %d characters.', $field, $language, $limit));
+                }
+                $current[$language][$field] = $text;
+            }
+            $current[$language] = array_filter($current[$language] ?? [], fn(string $text): bool => $text !== '');
+        }
+
+        return array_filter($current);
     }
 
     private function table(string $alias): Table

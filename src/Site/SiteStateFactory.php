@@ -5,6 +5,8 @@ namespace App\Site;
 
 use App\Model\Entity\MediaVersion;
 use App\Model\Entity\Revision;
+use App\Service\SettingsService;
+use Cake\Datasource\EntityInterface;
 use Cake\Datasource\FactoryLocator;
 use Cake\ORM\Table;
 use DateTimeInterface;
@@ -23,7 +25,7 @@ class SiteStateFactory
     {
         [$nodes, $media, $menus] = $this->publishedParts();
 
-        return new SiteState($nodes, $media, $menus);
+        return new SiteState($nodes, $media, $menus, languages: (new SettingsService())->languages());
     }
 
     /**
@@ -75,13 +77,7 @@ class SiteStateFactory
                 if ($row === null) {
                     continue;
                 }
-                $nodes[$nodeId] = $this->siteNode(
-                    $nodeId,
-                    (string)$row->get('type'),
-                    $row->get('parent_id') === null ? null : (int)$row->get('parent_id'),
-                    (int)$row->get('position'),
-                    $revision,
-                );
+                $nodes[$nodeId] = $this->siteNode($row, $revision);
             }
         }
 
@@ -132,7 +128,7 @@ class SiteStateFactory
             }
         }
 
-        return new SiteState($nodes, $media, $menus, $changesetId);
+        return new SiteState($nodes, $media, $menus, $changesetId, languages: (new SettingsService())->languages());
     }
 
     /**
@@ -150,7 +146,7 @@ class SiteStateFactory
             $id = (int)$row->get('id');
             $parentId = $row->get('parent_id') === null ? null : (int)$row->get('parent_id');
             $nodes[$id] = $revision instanceof Revision
-                ? $this->siteNode($id, (string)$row->get('type'), $parentId, (int)$row->get('position'), $revision)
+                ? $this->siteNode($row, $revision)
                 : new SiteNode(
                     $id,
                     (string)$row->get('type'),
@@ -167,6 +163,8 @@ class SiteStateFactory
                     null,
                     [],
                     false,
+                    $row->get('language'),
+                    $row->get('translation_of') === null ? null : (int)$row->get('translation_of'),
                 );
         }
 
@@ -192,15 +190,15 @@ class SiteStateFactory
         return [$nodes, $media, $menus];
     }
 
-    private function siteNode(int $id, string $type, ?int $parentId, int $position, Revision $revision): SiteNode
+    private function siteNode(EntityInterface $row, Revision $revision): SiteNode
     {
         $postDate = $revision->get('post_date');
 
         return new SiteNode(
-            $id,
-            $type,
-            $parentId,
-            $position,
+            (int)$row->get('id'),
+            (string)$row->get('type'),
+            $row->get('parent_id') === null ? null : (int)$row->get('parent_id'),
+            (int)$row->get('position'),
             (int)$revision->get('id'),
             (string)$revision->get('title'),
             (string)$revision->get('slug'),
@@ -212,6 +210,9 @@ class SiteStateFactory
             $postDate instanceof DateTimeInterface ? $postDate->format('Y-m-d H:i:s') : null,
             array_values(array_map('strval', (array)$revision->get('tags'))),
             false,
+            $row->get('language'),
+            $row->get('translation_of') === null ? null : (int)$row->get('translation_of'),
+            $revision->get('translated_revision_id') === null ? null : (int)$revision->get('translated_revision_id'),
         );
     }
 
@@ -232,6 +233,7 @@ class SiteStateFactory
             (float)$version->get('focal_y'),
             $draft,
             $version->get('size') === null ? null : (int)$version->get('size'),
+            (array)$version->get('translations'),
         );
     }
 

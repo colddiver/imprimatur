@@ -29,7 +29,7 @@ final class Feed
         $updated = self::date($posts[0]->postDate);
 
         $xml = '<?xml version="1.0" encoding="utf-8"?>' . "\n"
-            . '<feed xmlns="http://www.w3.org/2005/Atom">' . "\n"
+            . '<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="' . $state->language($page) . '">' . "\n"
             . '  <title>' . $x(self::title($page, $siteName)) . "</title>\n"
             . '  <id>' . $x($url) . "</id>\n"
             . '  <link rel="alternate" type="text/html" href="' . $x($url) . '"/>' . "\n"

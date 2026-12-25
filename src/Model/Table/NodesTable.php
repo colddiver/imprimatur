@@ -35,6 +35,7 @@ class NodesTable extends Table
     {
         $validator->inList('type', ['page', 'post']);
         $validator->integer('position');
+        $validator->allowEmptyString('language')->maxLength('language', 12);
 
         return $validator;
     }

@@ -23,6 +23,8 @@ bin/cake backup --reason pre-migrate
 # --no-lock: the schema lock file belongs to the repo, and /app is read-only.
 bin/cake migrations migrate --no-lock
 bin/cake migrations migrate --no-lock -p CakeDC/Users
+# Table descriptions cached before the migrations (a TMP_DIR kept from the previous version).
+bin/cake cache clear _cake_model_
 
 # Pages rendered by the previous image (theme, templates) are replaced.
 bin/cake site_rebuild

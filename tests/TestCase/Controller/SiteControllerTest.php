@@ -143,6 +143,29 @@ class SiteControllerTest extends ContentTestCase
         $this->assertResponseContains('Page not found');
     }
 
+    public function testAMissingFrenchPageIsNotFoundInFrench(): void
+    {
+        $ids = $this->publishBasicSite();
+        (new SettingsService())->set('languages', 'en, fr');
+        $cs = (int)$this->changesets->create('FR', null, $this->author)->get('id');
+        $this->changesets->savePage($cs, null, [
+            'title' => 'Accueil', 'body' => 'Bienvenue.', 'translation_of' => $ids['home'], 'language' => 'fr',
+        ], $this->author);
+        $this->publisher->publish($cs, null);
+
+        $this->door('public');
+        $this->get('/fr/');
+        $this->assertResponseContains('Bienvenue.');
+        $this->door('public');
+        $this->get('/fr/rien/');
+        $this->assertResponseCode(404);
+        $this->assertResponseContains('<html lang="fr">');
+        $this->assertResponseContains('href="/" lang="en" hreflang="en">English</a>');
+        $this->door('public');
+        $this->get('/nothing/');
+        $this->assertResponseContains('<html lang="en">');
+    }
+
     public function testOldAddressRedirectsAfterRename(): void
     {
         $ids = $this->publishBasicSite();

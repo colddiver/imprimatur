@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Test\TestCase\Controller;
 
 use App\Service\BotService;
+use App\Service\SettingsService;
 use App\Site\SiteStateFactory;
 use App\Test\TestCase\ContentTestCase;
 use Cake\Core\Configure;
@@ -198,6 +199,60 @@ class ApiTest extends ContentTestCase
         $this->api();
         $this->get("/api/changesets/$cs/nodes/$id");
         $this->assertSame(['post', '2026-11-02 09:30:00', ['release']], [$this->body()['type'], $this->body()['post_date'], $this->body()['tags']]);
+    }
+
+    public function testBotTranslatesAPage(): void
+    {
+        $ids = $this->publishBasicSite();
+        (new SettingsService())->set('languages', 'en, fr');
+        $this->api();
+        $this->get('/api/site');
+        $this->assertSame(['en', 'fr'], $this->body()['languages']);
+        $this->api();
+        $this->post('/api/changesets', (string)json_encode(['title' => 'French']));
+        $cs = $this->body()['id'];
+        $this->api();
+        $this->post("/api/changesets/$cs/nodes", (string)json_encode([
+            'title' => 'Applications', 'slug' => 'applications', 'body' => 'Nos applications.',
+            'translation_of' => $ids['apps'], 'language' => 'fr',
+        ]));
+        $this->assertResponseCode(201);
+        $this->assertSame('/fr/applications/', $this->body()['path']);
+        $node = $this->body()['node_id'];
+        $this->api();
+        $this->get("/api/changesets/$cs/nodes/$node");
+        $this->assertSame(['fr', $ids['apps']], [$this->body()['language'], $this->body()['translation_of']]);
+    }
+
+    public function testBotBringsATranslationUpToDate(): void
+    {
+        $ids = $this->publishBasicSite();
+        (new SettingsService())->set('languages', 'en, fr');
+        $cs = (int)$this->changesets->create('FR', null, $this->author)->get('id');
+        $french = $this->changesets->savePage($cs, null, [
+            'title' => 'Applications', 'slug' => 'applications', 'translation_of' => $ids['apps'], 'language' => 'fr',
+        ], $this->author)['node_id'];
+        $this->publisher->publish($cs, null);
+        $cs = (int)$this->changesets->create('EN', null, $this->author)->get('id');
+        $this->changesets->savePage($cs, $ids['apps'], ['body' => 'Our three apps.'], $this->author);
+        $this->publisher->publish($cs, null);
+
+        $this->api();
+        $this->get('/api/site');
+        $this->assertSame([$french], array_values(array_column(array_filter($this->body()['pages'], fn(array $p): bool => $p['outdated']), 'id')));
+        $this->api();
+        $this->get("/api/nodes/$french");
+        $this->assertSame(['body' => ['old' => 'Our apps.', 'new' => 'Our three apps.']], $this->body()['original_changes']);
+
+        $this->api();
+        $this->post('/api/changesets', (string)json_encode(['title' => 'Catch up']));
+        $cs = $this->body()['id'];
+        $this->api();
+        $this->put("/api/changesets/$cs/nodes/$french", (string)json_encode(['body' => 'Nos trois applications.', 'matches_original' => true]));
+        $this->assertResponseOk();
+        $this->api();
+        $this->get("/api/changesets/$cs/nodes/$french");
+        $this->assertNull($this->body()['original_changes']);
     }
 
     public function testBotCannotTouchOtherChangesets(): void

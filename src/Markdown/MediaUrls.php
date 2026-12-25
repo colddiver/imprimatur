@@ -17,10 +17,12 @@ final class MediaUrls
 {
     /**
      * @param list<int> $widths Variant widths the rendering theme uses.
+     * @param string|null $language The page's language, for alt texts and captions; null for the main one.
      */
     public function __construct(
         private readonly string $draftBase = '/admin/media',
         private readonly array $widths = Theme::DEFAULT_IMAGE_WIDTHS,
+        public readonly ?string $language = null,
     ) {
     }
 
@@ -32,6 +34,7 @@ final class MediaUrls
     public function data(SiteMedia $media): array
     {
         $original = $this->original($media);
+        $texts = $media->texts($this->language);
         $webp = [];
         $fallback = [];
         if (!$media->draft && self::hasVariants($media)) {
@@ -53,8 +56,8 @@ final class MediaUrls
             'fallbackSrcset' => count($fallback) > 1 ? implode(', ', $fallback) : '',
             'width' => $media->width,
             'height' => $media->height,
-            'alt' => (string)$media->alt,
-            'caption' => $media->caption,
+            'alt' => (string)$texts['alt'],
+            'caption' => $texts['caption'],
             'focalX' => $media->focalX,
             'focalY' => $media->focalY,
             'mime' => $media->mimeType,
